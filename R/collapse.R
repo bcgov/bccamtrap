@@ -56,8 +56,14 @@ prep_for_collapse <- function(df) {
 collapse_episodes <- function(df, which = c("migration", "wallow")) {
   which <- match.arg(which)
 
+  deploy_cols <- deployment_retain_cols()
+
   collapsed_df <- df |>
-    dplyr::group_by(.data$episode_num, .data$species) |>
+    dplyr::group_by(
+      .data$deployment_label,
+      .data$episode_num,
+      .data$species
+    ) |>
     dplyr::summarise(
       sample_station_label = dplyr::first(.data$sample_station_label),
       first_date_time = min(.data$date_time, na.rm = TRUE),
@@ -83,19 +89,29 @@ collapse_episodes <- function(df, which = c("migration", "wallow")) {
       direction_of_travel = if (which == "migration") {
         dplyr::first(.data$direction_of_travel)
       },
-      dplyr::across(dplyr::where(is.numeric), \(x) sum(x, na.rm = TRUE)),
+      # Retain deployment-level attributes using first(), since these are
+      # constant within a deployment and should not be aggregated.
+      dplyr::across(dplyr::any_of(deploy_cols), dplyr::first),
+      dplyr::across(
+        c(dplyr::where(is.numeric), -dplyr::any_of(deploy_cols)),
+        \(x) sum(x, na.rm = TRUE)
+      ),
       dplyr::across(
         c(
           dplyr::where(is.character),
-          -any_of(c(
+          -dplyr::any_of(c(
             "sample_station_label",
             "direction_of_travel",
-            "episode"
+            "episode",
+            deploy_cols
           ))
         ),
         combine_strings
       ),
-      dplyr::across(dplyr::where(is.logical), \(x) any(x, na.rm = TRUE)),
+      dplyr::across(
+        c(dplyr::where(is.logical), -dplyr::any_of(deploy_cols)),
+        \(x) any(x, na.rm = TRUE)
+      ),
       total_count = sum(.data$total_count_episode, na.rm = TRUE),
       antler_class_1 = any(grepl("Class 1", .data$antler_class)),
       antler_class_2 = any(grepl("Class 2", .data$antler_class)),
@@ -106,6 +122,61 @@ collapse_episodes <- function(df, which = c("migration", "wallow")) {
     dplyr::arrange(.data$first_date_time, .data$episode_num, .data$species)
 
   collapsed_df
+}
+
+# Deployment-level columns that should be retained with dplyr::first() in
+# collapsed episode summaries rather than summed or concatenated.
+deployment_retain_cols <- function() {
+  c(
+    # Deployment period
+    "deployment_start",
+    "deployment_end",
+    "deployment_duration_days",
+    "deployment_duration_valid",
+    "deployment_status",
+    # Camera metadata
+    "camera_make",
+    "camera_model",
+    "camera_label",
+    "camera_status",
+    "camera_status_comments",
+    # Camera settings
+    "time_zone",
+    "timelapse_time",
+    "time_lapse_end",
+    "time_lapse_interval",
+    "trigger_sensitivity",
+    "trigger_timing_s",
+    "photos_per_trigger",
+    "video_length_per_trigger_s",
+    "quiet_period_s",
+    "trigger_count",
+    # Station location and habitat
+    "general_location",
+    "habitat_feature",
+    "latitude_sample_station_dd",
+    "longitude_sample_station_dd",
+    "camera_bearing",
+    "camera_height",
+    "distance_to_feature",
+    "visible_range",
+    "station_status",
+    "date_set",
+    # Project and visit info
+    "project_name",
+    "visit_type_set",
+    "surveyor_set",
+    "battery_level_set",
+    "snow_stake",
+    "set_visit_comments",
+    "visit_type_check",
+    "surveyor_check",
+    "battery_level_check",
+    "sd_removed",
+    "check_visit_comments",
+    "access_notes",
+    "general_comments"
+  )
 }
 
 combine_strings <- function(x) {

@@ -1,27 +1,42 @@
 #' Read csv output from sample station field form
 #'
-#' @param path path to the csv file exported from the field form
-#' @param wlrs_project_name If you want to subset to a particular project or projects,
-#'   supply the WLRS Project Names(s) as a character vector. If `NULL` (the default),
-#'   reads all rows in the csv.
+#' Reads a sample station CSV from either the legacy SPI field form or the
+#' newer field data management app table format. The format is detected
+#' automatically from the file header.
+#'
+#' @param path path to the csv file
+#' @param wlrs_project_name If you want to subset to a particular project or
+#'   projects, supply the WLRS Project Name(s) as a character vector. Only
+#'   applicable to the legacy field form format. If `NULL` (the default), reads
+#'   all rows in the csv.
 #' @inheritParams read_sample_station_info
 #'
-#' @return a data.frame (sf object if `as_sf = TRUE`) containing sample station csv contents
+#' @return a data.frame (sf object if `as_sf = TRUE`) containing sample station
+#'   csv contents
 #' @export
 read_sample_station_csv <- function(
   path,
   wlrs_project_name = NULL,
   as_sf = TRUE
 ) {
-  spec <- sample_station_csv_spec("readr_spec")
-  ssi <- readr::read_csv(path, col_types = spec, lazy = TRUE)
+  cols <- names(readr::read_csv(path, n_max = 0, show_col_types = FALSE))
 
-  spi_names <- invert(sample_station_csv_spec("spi_name"))
-  ssi <- dplyr::rename(ssi, dplyr::any_of(spi_names))
-
-  if (!is.null(wlrs_project_name)) {
-    check_project_name(ssi, wlrs_project_name)
-    ssi <- dplyr::filter(ssi, .data$wlrs_project_name %in% wlrs_project_name)
+  if ("WLRS_Project_Name" %in% cols) {
+    spec <- sample_station_csv_spec("readr_spec")
+    ssi <- readr::read_csv(path, col_types = spec, lazy = TRUE)
+    spi_names <- invert(sample_station_csv_spec("spi_name"))
+    ssi <- dplyr::rename(ssi, dplyr::any_of(spi_names))
+    if (!is.null(wlrs_project_name)) {
+      check_project_name(ssi, wlrs_project_name)
+      ssi <- dplyr::filter(ssi, .data$wlrs_project_name %in% wlrs_project_name)
+    }
+    source <- "field-form"
+  } else {
+    spec <- cam_station_table_spec("readr_spec")
+    ssi <- readr::read_csv(path, col_types = spec, lazy = TRUE)
+    spi_names <- invert(cam_station_table_spec("spi_name"))
+    ssi <- dplyr::rename(ssi, dplyr::any_of(spi_names))
+    source <- "cam-station-table"
   }
 
   if (as_sf) {
@@ -33,31 +48,87 @@ read_sample_station_csv <- function(
     )
   }
 
-  as.sample_station_info(ssi, "field-form")
+  as.sample_station_info(ssi, source)
 }
 
 #' Read csv output from deployments field form
 #'
+#' Reads a deployments CSV from either the legacy SPI field form or the newer
+#' field data management app table format. The format is detected automatically
+#' from the file header.
+#'
+#' Because the newer table format does not contain spatial coordinates, supply a
+#' `cam_station` object (from [read_sample_station_csv()]) to attach station
+#' location data and produce a spatial output. If `cam_station` is `NULL` and
+#' `as_sf = TRUE` when reading the newer format, the function will error.
+#'
+#' @param cam_station optional station data produced by
+#'   [read_sample_station_csv()], used to attach spatial coordinates. Required
+#'   when reading the newer table format with `as_sf = TRUE`.
 #' @inheritParams read_sample_station_csv
 #'
-#' @return a data.frame (sf object if `as_sf = TRUE`) containing deployments csv contents
+#' @return a data.frame (sf object if `as_sf = TRUE`) containing deployments
+#'   csv contents
 #' @export
-read_deployments_csv <- function(path, wlrs_project_name = NULL, as_sf = TRUE) {
-  spec <- deployments_csv_spec("readr_spec")
-  deployments <- readr::read_csv(path, col_types = spec, lazy = TRUE)
+read_deployments_csv <- function(
+  path,
+  wlrs_project_name = NULL,
+  cam_station = NULL,
+  as_sf = TRUE
+) {
+  cols <- names(readr::read_csv(path, n_max = 0, show_col_types = FALSE))
 
-  spi_names <- invert(deployments_csv_spec("spi_name"))
-  deployments <- dplyr::select(deployments, dplyr::any_of(spi_names))
+  if ("WLRS_Project_Name" %in% cols) {
+    spec <- deployments_csv_spec("readr_spec")
+    deployments <- readr::read_csv(path, col_types = spec, lazy = TRUE)
+    spi_names <- invert(deployments_csv_spec("spi_name"))
+    deployments <- dplyr::select(deployments, dplyr::any_of(spi_names))
+    if (!is.null(wlrs_project_name)) {
+      check_project_name(deployments, wlrs_project_name)
+      deployments <- dplyr::filter(
+        deployments,
+        .data$wlrs_project_name %in% wlrs_project_name
+      )
+    }
+    source <- "field-form"
+  } else {
+    spec <- deployment_table_spec("readr_spec")
+    deployments <- readr::read_csv(path, col_types = spec, lazy = TRUE)
+    spi_names <- invert(deployment_table_spec("spi_name"))
+    deployments <- dplyr::select(deployments, dplyr::any_of(spi_names))
+    source <- "cam-station-table"
+  }
 
-  if (!is.null(wlrs_project_name)) {
-    check_project_name(deployments, wlrs_project_name)
-    deployments <- dplyr::filter(
+  if (!is.null(cam_station)) {
+    station_data <- sf::st_drop_geometry(cam_station)
+    station_join_cols <- c(
+      "sample_station_label",
+      setdiff(names(station_data), names(deployments))
+    )
+    deployments <- dplyr::left_join(
       deployments,
-      .data$wlrs_project_name %in% wlrs_project_name
+      dplyr::select(station_data, dplyr::any_of(station_join_cols)),
+      by = "sample_station_label"
     )
   }
 
+  deployments <- make_deployment_validity_columns(deployments)
+
   if (as_sf) {
+    if (
+      !all(
+        c("longitude_sample_station_dd", "latitude_sample_station_dd") %in%
+          names(deployments)
+      )
+    ) {
+      cli::cli_abort(
+        c(
+          "Spatial coordinates are required when {.code as_sf = TRUE}.",
+          "i" = "Provide {.arg cam_station} (from {.fn read_sample_station_csv})
+          to attach station location data."
+        )
+      )
+    }
     deployments <- sf::st_as_sf(
       deployments,
       coords = c("longitude_sample_station_dd", "latitude_sample_station_dd"),
@@ -66,9 +137,7 @@ read_deployments_csv <- function(path, wlrs_project_name = NULL, as_sf = TRUE) {
     )
   }
 
-  deployments <- make_deployment_validity_columns(deployments)
-
-  as.deployments(deployments, "field-form")
+  as.deployments(deployments, source)
 }
 
 deployments_csv_spec <- function(what = c("readr_spec", "spi_name")) {
@@ -347,6 +416,261 @@ sample_station_csv_spec <- function(what = c("readr_spec", "spi_name")) {
     return(readr::as.col_spec(ret))
   }
 
+  unlist(compact(ret))
+}
+
+
+cam_station_table_spec <- function(what = c("readr_spec", "spi_name")) {
+  what <- match.arg(what)
+  x <- list(
+    OBJECTID = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Project_Name = list(
+      readr_spec = readr::col_character(),
+      spi_name = "project_name"
+    ),
+    Project_Other = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Station_ID = list(
+      readr_spec = readr::col_character(),
+      spi_name = "sample_station_label"
+    ),
+    Station_Status = list(
+      readr_spec = readr::col_character(),
+      spi_name = "station_status"
+    ),
+    General_Location = list(
+      readr_spec = readr::col_character(),
+      spi_name = "general_location"
+    ),
+    Date_Set = list(
+      readr_spec = readr::col_datetime(),
+      spi_name = "date_set"
+    ),
+    Camera_Bearing = list(
+      readr_spec = readr::col_double(),
+      spi_name = "camera_bearing"
+    ),
+    Camera_Height = list(
+      readr_spec = readr::col_double(),
+      spi_name = "camera_height"
+    ),
+    Distance_to_Feature = list(
+      readr_spec = readr::col_double(),
+      spi_name = "distance_to_feature"
+    ),
+    Visible_Range = list(
+      readr_spec = readr::col_double(),
+      spi_name = "visible_range"
+    ),
+    Habitat_Feature = list(
+      readr_spec = readr::col_character(),
+      spi_name = "habitat_feature"
+    ),
+    Linked_Project = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Access_Notes = list(
+      readr_spec = readr::col_character(),
+      spi_name = "access_notes"
+    ),
+    General_Comments = list(
+      readr_spec = readr::col_character(),
+      spi_name = "general_comments"
+    ),
+    Station_Photos = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Latitude = list(
+      readr_spec = readr::col_double(),
+      spi_name = "latitude_sample_station_dd"
+    ),
+    Longitde = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Longitude = list(
+      readr_spec = readr::col_double(),
+      spi_name = "longitude_sample_station_dd"
+    ),
+    GlobalID = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    )
+  )
+  ret <- lapply(x, `[[`, what)
+  if (what == "readr_spec") {
+    return(readr::as.col_spec(ret))
+  }
+  unlist(compact(ret))
+}
+
+deployment_table_spec <- function(what = c("readr_spec", "spi_name")) {
+  what <- match.arg(what)
+  x <- list(
+    OBJECTID = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Project_Name = list(
+      readr_spec = readr::col_character(),
+      spi_name = "project_name"
+    ),
+    Station_ID = list(
+      readr_spec = readr::col_character(),
+      spi_name = "sample_station_label"
+    ),
+    Deployment_ID = list(
+      readr_spec = readr::col_character(),
+      spi_name = "deployment_label"
+    ),
+    Deployment_Status = list(
+      readr_spec = readr::col_character(),
+      spi_name = "deployment_status"
+    ),
+    Visit_Type_Set = list(
+      readr_spec = readr::col_character(),
+      spi_name = "visit_type_set"
+    ),
+    Date_Set = list(
+      readr_spec = readr::col_datetime(),
+      spi_name = "deployment_start"
+    ),
+    Surveyor_Set = list(
+      readr_spec = readr::col_character(),
+      spi_name = "surveyor_set"
+    ),
+    Camera_Make = list(
+      readr_spec = readr::col_character(),
+      spi_name = "camera_make"
+    ),
+    Camera_Model = list(
+      readr_spec = readr::col_character(),
+      spi_name = "camera_model"
+    ),
+    Camera_Label = list(
+      readr_spec = readr::col_character(),
+      spi_name = "camera_label"
+    ),
+    Battery_Status = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Battery_Level_Set = list(
+      readr_spec = readr::col_character(),
+      spi_name = "battery_level_set"
+    ),
+    Quiet_Period = list(
+      readr_spec = readr::col_double(),
+      spi_name = "quiet_period_s"
+    ),
+    Trigger_Sensitivity = list(
+      readr_spec = readr::col_character(),
+      spi_name = "trigger_sensitivity"
+    ),
+    Trigger_Timing = list(
+      readr_spec = readr::col_double(),
+      spi_name = "trigger_timing_s"
+    ),
+    Photos_Per_Trigger = list(
+      readr_spec = readr::col_double(),
+      spi_name = "photos_per_trigger"
+    ),
+    Video_Length_Per_Trigger = list(
+      readr_spec = readr::col_double(),
+      spi_name = "video_length_per_trigger_s"
+    ),
+    Time_Lapse_Start = list(
+      readr_spec = readr::col_time(format = ""),
+      spi_name = "timelapse_time"
+    ),
+    Time_Lapse_End = list(
+      readr_spec = readr::col_time(format = ""),
+      spi_name = "time_lapse_end"
+    ),
+    Time_Lapse_Interval = list(
+      readr_spec = readr::col_double(),
+      spi_name = "time_lapse_interval"
+    ),
+    Time_Zone = list(
+      readr_spec = readr::col_character(),
+      spi_name = "time_zone"
+    ),
+    Snow_Stake = list(
+      readr_spec = readr::col_character(),
+      spi_name = "snow_stake"
+    ),
+    Padlocked = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Camera_Code_Lock = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Camera_Installation_Desc = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Set_Visit_Comments = list(
+      readr_spec = readr::col_character(),
+      spi_name = "set_visit_comments"
+    ),
+    Camera_Armed = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    ),
+    Visit_Type_Check = list(
+      readr_spec = readr::col_character(),
+      spi_name = "visit_type_check"
+    ),
+    Date_Check = list(
+      readr_spec = readr::col_datetime(),
+      spi_name = "deployment_end"
+    ),
+    Surveyor_Check = list(
+      readr_spec = readr::col_character(),
+      spi_name = "surveyor_check"
+    ),
+    Camera_Status = list(
+      readr_spec = readr::col_character(),
+      spi_name = "camera_status"
+    ),
+    Camera_Status_Comments = list(
+      readr_spec = readr::col_character(),
+      spi_name = "camera_status_comments"
+    ),
+    Trigger_Count = list(
+      readr_spec = readr::col_double(),
+      spi_name = "trigger_count"
+    ),
+    Battery_Level_Check = list(
+      readr_spec = readr::col_character(),
+      spi_name = "battery_level_check"
+    ),
+    SD_Removed = list(
+      readr_spec = readr::col_character(),
+      spi_name = "sd_removed"
+    ),
+    Check_Visit_Comments = list(
+      readr_spec = readr::col_character(),
+      spi_name = "check_visit_comments"
+    ),
+    GlobalID = list(
+      readr_spec = readr::col_skip(),
+      spi_name = NULL
+    )
+  )
+  ret <- lapply(x, `[[`, what)
+  if (what == "readr_spec") {
+    return(readr::as.col_spec(ret))
+  }
   unlist(compact(ret))
 }
 
