@@ -17,6 +17,15 @@ migration_data_qa <- qa_image_data(
   exclude_human_use = FALSE
 )
 
+migration_cam_stations <- read_sample_station_csv(
+  "inst/extdata/example-data/cam-station-table.csv"
+)
+
+migration_deployment <- read_deployments_csv(
+  "inst/extdata/example-data/deployment-table.csv",
+  cam_station = migration_cam_stations
+)
+
 migration_map <- tribble(
   ~sample_station_label , ~upstream ,
   "Kay-A"               , "R to L"  ,
@@ -33,7 +42,18 @@ migration_map <- tribble(
   "Memekay-A"           , "L to R"
 )
 
-collapse_migration_episodes(migration_data_qa, migration_map = migration_map)
+migration_images_merged <- merge_deployments_images(
+  migration_deployment,
+  migration_data
+)
+
+migration_collapsed <- collapse_migration_episodes(
+  migration_images_merged,
+  migration_map = migration_map
+)
+
+
+# Wallow
 
 wallow_elk_data <- read_image_data(
   "inst/extdata/example-data/Example-input-CSV_wallow-cams_Elk_Template_Wallows_v1.csv"
