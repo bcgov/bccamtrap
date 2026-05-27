@@ -13,13 +13,13 @@ write_image_data(image_data, file, na = "", ...)
 
 \item{na}{How should missing values be written. Default empty (\code{""})}
 
-\item{...}{other parameters passed on to \code{\link[readr:write_delim]{readr::write_csv()}}}
+\item{...}{other parameters passed on to \code{\link[readr:write_csv]{readr::write_csv()}}}
 }
 \value{
 input \code{image_data}, invisibly
 }
 \description{
-This is a very thin wrapper around \code{\link[readr:write_delim]{readr::write_csv()}}. You can use that
+This is a very thin wrapper around \code{\link[readr:write_csv]{readr::write_csv()}}. You can use that
 function directly for more control
 }
 \examples{

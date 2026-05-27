@@ -4,20 +4,39 @@
 \alias{read_deployments_csv}
 \title{Read csv output from deployments field form}
 \usage{
-read_deployments_csv(path, wlrs_project_name = NULL, as_sf = TRUE)
+read_deployments_csv(
+  path,
+  wlrs_project_name = NULL,
+  cam_station = NULL,
+  as_sf = TRUE
+)
 }
 \arguments{
-\item{path}{path to the csv file exported from the field form}
+\item{path}{path to the csv file}
 
-\item{wlrs_project_name}{If you want to subset to a particular project or projects,
-supply the WLRS Project Names(s) as a character vector. If \code{NULL} (the default),
-reads all rows in the csv.}
+\item{wlrs_project_name}{If you want to subset to a particular project or
+projects, supply the WLRS Project Name(s) as a character vector. Only
+applicable to the legacy field form format. If \code{NULL} (the default), reads
+all rows in the csv.}
+
+\item{cam_station}{optional station data produced by
+\code{\link[=read_sample_station_csv]{read_sample_station_csv()}}, used to attach spatial coordinates. Required
+when reading the newer table format with \code{as_sf = TRUE}.}
 
 \item{as_sf}{should the data be returned as an \code{sf} object of the station locations? Default \code{TRUE}}
 }
 \value{
-a data.frame (sf object if \code{as_sf = TRUE}) containing deployments csv contents
+a data.frame (sf object if \code{as_sf = TRUE}) containing deployments
+csv contents
 }
 \description{
-Read csv output from deployments field form
+Reads a deployments CSV from either the legacy SPI field form or the newer
+field data management app table format. The format is detected automatically
+from the file header.
+}
+\details{
+Because the newer table format does not contain spatial coordinates, supply a
+\code{cam_station} object (from \code{\link[=read_sample_station_csv]{read_sample_station_csv()}}) to attach station
+location data and produce a spatial output. If \code{cam_station} is \code{NULL} and
+\code{as_sf = TRUE} when reading the newer format, the function will error.
 }

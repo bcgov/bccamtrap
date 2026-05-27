@@ -19,7 +19,7 @@ the regular expression will read. Default \code{FALSE}.}
 the function will attempt to identify the appropriate internal template
 based on the file names in \code{path}.}
 
-\item{...}{arguments passed on to \code{\link[readr:read_delim]{readr::read_csv()}}}
+\item{...}{arguments passed on to \code{\link[readr:read_csv]{readr::read_csv()}}}
 }
 \value{
 a \code{data.frame} of Timelapse image data from the files found in \code{path}.

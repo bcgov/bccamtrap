@@ -18,7 +18,7 @@ merge_deployments_images(
 
 \item{drop_unjoined}{if there are unmatched \code{deployment_labels} between
 deployments and image data, should they be dropped from the output
-(this is equivalent to a \code{\link[dplyr:mutate-joins]{dplyr::inner_join()}})? Default is \code{FALSE}.}
+(this is equivalent to a \code{\link[dplyr:inner_join]{dplyr::inner_join()}})? Default is \code{FALSE}.}
 
 \item{as_sf}{should the data be returned as an \code{sf} object of the station locations? Default \code{TRUE}}
 }
