@@ -141,7 +141,7 @@ read_deployments_csv <- function(
 }
 
 deployments_csv_spec <- function(what = c("readr_spec", "spi_name")) {
-  what = match.arg(what)
+  what <- match.arg(what)
   x <- list(
     OBJECTID = list(
       readr_spec = readr::col_skip(),
@@ -307,7 +307,7 @@ deployments_csv_spec <- function(what = c("readr_spec", "spi_name")) {
 }
 
 sample_station_csv_spec <- function(what = c("readr_spec", "spi_name")) {
-  what = match.arg(what)
+  what <- match.arg(what)
   x <- list(
     OBJECTID = list(
       readr_spec = readr::col_skip(),

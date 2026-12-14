@@ -274,7 +274,10 @@ parse_cam_setup_checks_fields <- function(x) {
     .after = "surveyors"
   )
 
-  ret$timelapse_time = readr::parse_time(format(ret$timelapse_time, "%H:%M:%S"))
+  ret$timelapse_time <- readr::parse_time(format(
+    ret$timelapse_time,
+    "%H:%M:%S"
+  ))
 
   dplyr::select(
     ret,

@@ -190,7 +190,7 @@ check_timelapse_times <- function(deployments, image_data) {
 
   image_data$time <- format(image_data$date_time, "%H:%M:%S")
 
-  deployments$tl_time = format(deployments$timelapse_time, "%H:%M:%S")
+  deployments$tl_time <- format(deployments$timelapse_time, "%H:%M:%S")
 
   dat <- dplyr::left_join(
     dplyr::select(deployments, "deployment_label", "tl_time"),
