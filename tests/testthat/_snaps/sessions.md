@@ -739,3 +739,36 @@
       #   n_tl_photos <int>, n_tl_photos_lens_obscured <int>, sample_gaps <lgl>,
       #   trap_days <int>
 
+# make_deployment_dates() warns when a deployment has no usable photos
+
+    Code
+      out <- make_deployment_dates(imgs)
+    Condition
+      Warning:
+      No unobscured time lapse photos found for deployment "S2_1"; their dates will be missing.
+
+# make_deployment_dates() checks the lens_obscured column
+
+    Code
+      out <- make_deployment_dates(imgs)
+    Condition
+      Warning in `make_deployment_dates()`:
+      1 time lapse photo has a missing `lens_obscured` value.
+      i Treating it as not obscured.
+
+---
+
+    Code
+      make_deployment_dates(imgs)
+    Condition
+      Error in `make_deployment_dates()`:
+      ! `lens_obscured` must be logical (TRUE/FALSE), not a character vector.
+
+---
+
+    Code
+      make_deployment_dates(imgs)
+    Condition
+      Error in `make_deployment_dates()`:
+      ! `lens_obscured` column not found in image data.
+
