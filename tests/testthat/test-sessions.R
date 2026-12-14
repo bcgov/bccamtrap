@@ -16,6 +16,29 @@ test_that("creating a deployments table works", {
   expect_snapshot_value(lapply(out2, class), style = "json2")
 })
 
+test_that("make_deployment_validity_columns() flags missing and zero-length deployments", {
+  x <- data.frame(
+    deployment_start = as.Date(c("2025-05-01", "2025-05-01", "2025-05-01")),
+    deployment_end = as.Date(c("2025-05-10", "2025-05-01", NA))
+  )
+  expect_equal(
+    make_deployment_validity_columns(x)$deployment_duration_valid,
+    c(TRUE, FALSE, FALSE)
+  )
+
+  x$sampling_end <- as.Date(c(NA, "2025-05-01", "2025-05-01"))
+  expect_equal(
+    make_deployment_validity_columns(x)$deployment_duration_valid,
+    c(FALSE, FALSE, FALSE)
+  )
+
+  x$sampling_end <- as.Date("2025-05-10")
+  expect_equal(
+    make_deployment_validity_columns(x)$deployment_duration_valid,
+    c(TRUE, FALSE, FALSE)
+  )
+})
+
 test_that("make_sample_sessions()", {
   imgs <- read_image_data(test_dir_1)
 

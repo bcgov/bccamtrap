@@ -131,15 +131,12 @@ make_deployment_validity_columns <- function(x) {
       lubridate::ddays(1),
     deployment_duration_valid = !is.na(.data$deployment_duration_days) &
       !is.na(.data$deployment_end) &
-      if ("sampling_end" %in% names(x)) {
-        !is.na(.data$sampling_end)
-      } else {
-        {
-          TRUE
-        } &
           .data$deployment_duration_days > 0
-      }
   )
+  if ("sampling_end" %in% names(x)) {
+    x$deployment_duration_valid <- x$deployment_duration_valid &
+      !is.na(x$sampling_end)
+  }
   dplyr::relocate(
     x,
     dplyr::starts_with("deployment_duration"),
