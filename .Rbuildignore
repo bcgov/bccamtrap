@@ -15,3 +15,8 @@
 ^\.vscode$
 ^\.claude$
 ^\.positai$
+^AGENTS\.md$
+^HANDOFF\.md$
+^PLAN\.md$
+^Questions\.md$
+^inst/extdata/example-data$

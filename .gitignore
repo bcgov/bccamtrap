@@ -11,3 +11,8 @@ docs
 /.quarto/
 **/*.quarto_ipynb
 /.positai/
+/inst/extdata/example-data/
+AGENTS.md
+HANDOFF.md
+PLAN.md
+Questions.md

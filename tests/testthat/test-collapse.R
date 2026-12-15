@@ -1,11 +1,3 @@
-wallow_path <- system.file(
-  "extdata/example-data/Example-input-CSV_wallow-cams_Elk_Template_Wallows_v1.csv",
-  package = "bccamtrap"
-)
-migration_path <- system.file(
-  "extdata/example-data/Example-input-CSV_migration-cams_Migration_v1.csv",
-  package = "bccamtrap"
-)
 migration_template <- system.file(
   "extdata/timelapse-templates/TimelapseTemplate_Elk_Migration_v1.tdb",
   package = "bccamtrap"

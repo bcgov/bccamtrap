@@ -13,8 +13,12 @@
 library(bccamtrap)
 library(dplyr)
 
+# Example data is not distributed with the package. Download
+# elk-example-data.zip from the project Google Drive and unzip it here.
+example_data_dir <- "inst/extdata/example-data"
+
 example_file <- function(file) {
-  system.file("extdata", "example-data", file, package = "bccamtrap")
+  file.path(example_data_dir, file)
 }
 template_file <- function(file) {
   system.file("extdata", "timelapse-templates", file, package = "bccamtrap")
