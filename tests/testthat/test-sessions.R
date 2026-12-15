@@ -114,14 +114,26 @@ test_that("make_deployment_dates() uses unobscured time lapse photos only", {
     lubridate::as_datetime(c("2025-05-04 12:00:00", "2025-05-06 12:00:00"))
   )
   expect_equal(out$deployment_duration_days, c(2, 0))
+  expect_equal(out$n_days_active, c(2L, 1L))
   expect_equal(out$n_tl_photos, c(5L, 1L))
   expect_equal(out$n_tl_photos_lens_obscured, c(3L, 0L))
+})
+
+test_that("make_deployment_dates() counts each active day once", {
+  imgs <- local_tl_images(rep(FALSE, 7))
+  imgs$date_time[2] <- lubridate::as_datetime("2025-05-01 18:00:00")
+
+  out <- make_deployment_dates(imgs)
+
+  expect_equal(out$n_days_active, c(4L, 1L))
+  expect_equal(out$n_tl_photos, c(5L, 1L))
 })
 
 test_that("make_deployment_dates() warns when a deployment has no usable photos", {
   imgs <- local_tl_images(c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE))
   expect_snapshot(out <- make_deployment_dates(imgs))
   expect_equal(out$deployment_start[2], lubridate::as_datetime(NA))
+  expect_equal(out$n_days_active, c(5L, 0L))
   expect_equal(out$n_tl_photos_lens_obscured, c(0L, 1L))
 })
 

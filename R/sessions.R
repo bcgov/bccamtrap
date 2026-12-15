@@ -219,14 +219,17 @@ make_sample_sessions <- function(
 #' lens was obscured (`lens_obscured` is `TRUE`) are not counted as active
 #' sampling, so a deployment starts at its first unobscured time lapse photo
 #' and ends at its last one. Obscured photos in the middle of a deployment do
-#' not shorten it, but they are counted in `n_tl_photos_lens_obscured`.
+#' not shorten it, but they are counted in `n_tl_photos_lens_obscured`, and
+#' days with no unobscured time lapse photos are not counted in
+#' `n_days_active`.
 #'
 #' @inheritParams qa_image_data
 #'
 #' @return a data.frame with one row per deployment and columns
 #'   `deployment_start`, `deployment_end`, `deployment_duration_days`,
-#'   `n_tl_photos` and `n_tl_photos_lens_obscured`. Deployments with no
-#'   unobscured time lapse photos have missing dates.
+#'   `n_days_active` (the number of days with at least one unobscured time
+#'   lapse photo), `n_tl_photos` and `n_tl_photos_lens_obscured`. Deployments
+#'   with no unobscured time lapse photos have missing dates.
 #' @export
 make_deployment_dates <- function(image_data) {
   check_image_data(image_data)
@@ -253,6 +256,7 @@ make_deployment_dates <- function(image_data) {
     ),
     deployment_start = min(.data$date_time, na.rm = TRUE),
     deployment_end = max(.data$date_time, na.rm = TRUE),
+    n_days_active = dplyr::n_distinct(as.Date(.data$date_time), na.rm = TRUE),
     .groups = "drop"
   )
 
@@ -269,9 +273,10 @@ make_deployment_dates <- function(image_data) {
       as.Date(.data$deployment_start),
       units = "days"
     )),
-    dplyr::across(dplyr::starts_with("n_tl_photos"), \(x) {
-      dplyr::coalesce(x, 0L)
-    })
+    dplyr::across(
+      c("n_days_active", "n_tl_photos", "n_tl_photos_lens_obscured"),
+      \(x) dplyr::coalesce(x, 0L)
+    )
   )
 
   no_dates <- out$deployment_label[is.na(out$deployment_start)]
@@ -285,6 +290,7 @@ make_deployment_dates <- function(image_data) {
   out <- dplyr::relocate(
     out,
     "deployment_duration_days",
+    "n_days_active",
     .after = "deployment_end"
   )
   dplyr::arrange(out, .data$deployment_label)

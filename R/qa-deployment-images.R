@@ -377,6 +377,8 @@ plot_diel_activity <- function(image_data, interactive = FALSE, ...) {
 #' deployments field form are kept in `field_deployment_start` and
 #' `field_deployment_end`, and `deployment_duration_days` and
 #' `deployment_duration_valid` are recalculated from the image-based dates.
+#' The number of days with at least one unobscured time lapse photo is added
+#' in `n_days_active`.
 #'
 #' @inheritParams qa_deployment_images
 #' @inheritParams read_sample_station_info
@@ -435,6 +437,7 @@ use_image_deployment_dates <- function(deployments, image_data) {
     "deployment_label",
     "deployment_start",
     "deployment_end",
+    "n_days_active",
     "n_tl_photos",
     "n_tl_photos_lens_obscured"
   )

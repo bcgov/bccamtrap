@@ -12,8 +12,9 @@ make_deployment_dates(image_data)
 \value{
 a data.frame with one row per deployment and columns
 \code{deployment_start}, \code{deployment_end}, \code{deployment_duration_days},
-\code{n_tl_photos} and \code{n_tl_photos_lens_obscured}. Deployments with no
-unobscured time lapse photos have missing dates.
+\code{n_days_active} (the number of days with at least one unobscured time
+lapse photo), \code{n_tl_photos} and \code{n_tl_photos_lens_obscured}. Deployments
+with no unobscured time lapse photos have missing dates.
 }
 \description{
 Determine the start and end of each deployment from the "Time Lapse" photos
@@ -21,5 +22,7 @@ in image data, ignoring motion-detection photos. Time lapse photos where the
 lens was obscured (\code{lens_obscured} is \code{TRUE}) are not counted as active
 sampling, so a deployment starts at its first unobscured time lapse photo
 and ends at its last one. Obscured photos in the middle of a deployment do
-not shorten it, but they are counted in \code{n_tl_photos_lens_obscured}.
+not shorten it, but they are counted in \code{n_tl_photos_lens_obscured}, and
+days with no unobscured time lapse photos are not counted in
+\code{n_days_active}.
 }

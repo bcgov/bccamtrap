@@ -107,6 +107,7 @@ test_that("collapse_migration_episodes() adds image-based deployment dates", {
   expect_all_equal(cm$deployment_start, dates$deployment_start)
   expect_all_equal(cm$deployment_end, dates$deployment_end)
   expect_all_equal(cm$n_tl_photos, dates$n_tl_photos)
+  expect_all_equal(cm$n_days_active, dates$n_days_active)
 })
 
 test_that("collapse_wallow_episodes() adds image-based deployment dates", {
@@ -116,6 +117,7 @@ test_that("collapse_wallow_episodes() adds image-based deployment dates", {
   expect_all_equal(cw$deployment_start, dates$deployment_start)
   expect_all_equal(cw$deployment_end, dates$deployment_end)
   expect_all_equal(cw$n_tl_photos, dates$n_tl_photos)
+  expect_all_equal(cw$n_days_active, dates$n_days_active)
 })
 
 test_that("deployment_label is a grouping key, not a combined string", {
@@ -160,6 +162,7 @@ test_that("collapse functions retain deployment info when data is pre-merged", {
   expect_all_equal(cm$field_deployment_start, deps$deployment_start)
   expect_all_equal(cm$field_deployment_end, deps$deployment_end)
   expect_all_equal(cm$n_tl_photos, dates$n_tl_photos)
+  expect_all_equal(cm$n_days_active, dates$n_days_active)
 })
 
 test_that("merge_deployments_images() uses image-based deployment dates", {
@@ -180,6 +183,7 @@ test_that("merge_deployments_images() uses image-based deployment dates", {
   )
   expect_all_equal(merged$field_deployment_start, deps$deployment_start)
   expect_all_equal(merged$field_deployment_end, deps$deployment_end)
+  expect_all_equal(merged$n_days_active, dates$n_days_active)
 
   merged_field <- merge_deployments_images(
     deps,

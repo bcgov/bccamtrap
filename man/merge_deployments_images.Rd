@@ -41,4 +41,6 @@ last "Time Lapse" photos where the lens was not obscured. The dates from the
 deployments field form are kept in \code{field_deployment_start} and
 \code{field_deployment_end}, and \code{deployment_duration_days} and
 \code{deployment_duration_valid} are recalculated from the image-based dates.
+The number of days with at least one unobscured time lapse photo is added
+in \code{n_days_active}.
 }

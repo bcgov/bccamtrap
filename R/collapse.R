@@ -161,6 +161,7 @@ deployment_retain_cols <- function() {
     "deployment_status",
     "field_deployment_start",
     "field_deployment_end",
+    "n_days_active",
     "n_tl_photos",
     "n_tl_photos_lens_obscured",
     # Camera metadata
