@@ -216,7 +216,7 @@ camera_info
 #| echo: false
 camera_info <- read_camera_info(metadata_path)
 camera_info$study_area_name <- "Test Project"
-camera_info
+(camera_info <- obfuscate_location(camera_info))
 ```
 
 #### Camera Setup and Checks:

@@ -171,8 +171,6 @@ possible data errors:
 
 ``` r
 map_stations(sample_stations)
-#> systemfonts and textshaping have been compiled with different versions of Freetype. Because of this, textshaping will not use the font cache provided by systemfonts
-#> Google Chrome was not found. Try setting the `CHROMOTE_CHROME` environment variable to the executable of a Chromium-based browser, such as Google Chrome, Chromium or Brave.
 ```
 
 <img src="man/figures/README-map-stations-1.png" alt="" width="100%" />
@@ -189,7 +187,7 @@ camera_info
     #> Simple feature collection with 21 features and 14 fields
     #> Geometry type: POINT
     #> Dimension:     XY
-    #> Bounding box:  xmin: NA ymin: NA xmax: NA ymax: NA
+    #> Bounding box:  xmin: -121.4386 ymin: 44.88665 xmax: -120.7495 ymax: 44.96547
     #> Geodetic CRS:  WGS 84
     #> # A tibble: 21 × 9
     #>    wlrs_project_name         study_area_name parent_sample_statio…¹ camera_label
@@ -255,7 +253,7 @@ deployments
     #> Simple feature collection with 28 features and 62 fields
     #> Geometry type: POINT
     #> Dimension:     XY
-    #> Bounding box:  xmin: -124.3165 ymin: 48.17038 xmax: -123.5766 ymax: 48.23407
+    #> Bounding box:  xmin: -131.3494 ymin: 46.49045 xmax: -130.6299 ymax: 46.53455
     #> Geodetic CRS:  WGS 84
     #> # A tibble: 28 × 57
     #>    wlrs_project_name       study_area_name sample_station_label deployment_label
@@ -443,12 +441,12 @@ images_with_metadata <- merge_deployments_images(deployments, image_data)
 #> ! The following deployment labels are present in `image_data` but not `deployments`: "21_1_20230605", "2022-11-10", and "2023-01-10"
 #> ! The following deployment labels are present in `deployments` but not `image_data`: "21_20230605", "19_1_20231107", "19_2_20231107", "20_20231107", "21_20231107", "21_2_20231108", "25_20231031", "26_20231031", "27_20231031", "28_20231031", "29_1_20231031", "29_2_20231031", "29_3_20231107", and "31_20231107"
 images_with_metadata
-#> Simple feature collection with 11833 features and 102 fields (with 1208 geometries empty)
+#> Simple feature collection with 11833 features and 107 fields (with 1208 geometries empty)
 #> Geometry type: POINT
 #> Dimension:     XY
-#> Bounding box:  xmin: -124.3165 ymin: 48.17382 xmax: -123.5766 ymax: 48.23407
+#> Bounding box:  xmin: -131.3494 ymin: 46.49165 xmax: -130.6299 ymax: 46.53455
 #> Geodetic CRS:  WGS 84
-#> # A tibble: 11,833 × 97
+#> # A tibble: 11,833 × 102
 #>    root_folder deployment_label date_time           episode species
 #>    <chr>       <chr>            <dttm>              <chr>   <chr>  
 #>  1 100RECNX    19_1_20230605    2022-11-10 15:15:53 1:1|5   <NA>   
@@ -462,7 +460,7 @@ images_with_metadata
 #>  9 100RECNX    19_1_20230605    2022-11-14 12:00:00 5:1|1   <NA>   
 #> 10 100RECNX    19_1_20230605    2022-11-15 12:00:00 6:1|1   <NA>   
 #> # ℹ 11,823 more rows
-#> # ℹ 92 more variables: total_count_episode <int>, obj_count_image <int>,
+#> # ℹ 97 more variables: total_count_episode <int>, obj_count_image <int>,
 #> #   adult_male <int>, adult_female <int>, adult_unclassified_sex <int>,
 #> #   yearling_male <int>, yearling_female <int>,
 #> #   yearling_unclassified_sex <int>, young_of_year_unclassified_sex <int>,
