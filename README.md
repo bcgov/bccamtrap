@@ -6,8 +6,6 @@
 <!-- badges: start -->
 
 [![img](https://img.shields.io/badge/Lifecycle-Maturing-339999)](https://github.com/bcgov/repomountie/blob/master/doc/lifecycle-badges.md)
-[![Codecov test
-coverage](https://codecov.io/gh/bcgov/bccamtrap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/bcgov/bccamtrap?branch=main)
 [![R-CMD-check](https://github.com/bcgov/bccamtrap/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/bcgov/bccamtrap/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
