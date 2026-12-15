@@ -53,6 +53,79 @@ test_that("collapse_migration_episodes() basic output", {
   )
 })
 
+travel_episodes <- data.frame(
+  sample_station_label = "SwampLake-B",
+  episode_num = as.character(1:5),
+  direction_of_travel = c(
+    "Enters from right",
+    "Enters from top",
+    "Enters from left",
+    "Enters from bottom",
+    "Unk"
+  )
+)
+
+test_that("make_travel_direction() handles multiple upstream directions", {
+  map <- data.frame(
+    sample_station_label = c("SwampLake-B", "SwampLake-B"),
+    upstream = c("R to L", "T to B")
+  )
+  out <- make_travel_direction(travel_episodes, map)
+
+  expect_equal(out$episode_num, travel_episodes$episode_num)
+  expect_equal(
+    out$migration_direction,
+    c("upstream", "upstream", "downstream", "downstream", NA)
+  )
+})
+
+test_that("make_travel_direction() matches case-insensitively", {
+  map <- data.frame(
+    sample_station_label = c("SwampLaKe-B", "swamplake-b"),
+    upstream = c("r to l", "T TO B")
+  )
+  out <- make_travel_direction(travel_episodes, map)
+
+  expect_equal(
+    out$migration_direction,
+    c("upstream", "upstream", "downstream", "downstream", NA)
+  )
+  expect_equal(out$direction_of_travel[1], "enters from right")
+})
+
+test_that("make_travel_direction() checks migration_map", {
+  map <- data.frame(sample_station_label = "SwampLake-B", upstream = "up")
+  expect_snapshot(make_travel_direction(travel_episodes, map), error = TRUE)
+
+  map <- data.frame(
+    sample_station_label = "SwampLake-B",
+    upstream = c("L to R", "R to L")
+  )
+  expect_snapshot(make_travel_direction(travel_episodes, map), error = TRUE)
+
+  map <- data.frame(sample_station_label = "Kay-A", upstream = "L to R")
+  expect_snapshot(out <- make_travel_direction(travel_episodes, map))
+  expect_equal(out$migration_direction, rep(NA_character_, 5))
+})
+
+test_that("collapse_migration_episodes() adds image-based deployment dates", {
+  cm <- collapse_migration_episodes(migration_imgs, migration_map)
+  dates <- make_deployment_dates(migration_imgs)
+
+  expect_all_equal(cm$deployment_start, dates$deployment_start)
+  expect_all_equal(cm$deployment_end, dates$deployment_end)
+  expect_all_equal(cm$n_tl_photos, dates$n_tl_photos)
+})
+
+test_that("collapse_wallow_episodes() adds image-based deployment dates", {
+  cw <- collapse_wallow_episodes(wallow_imgs)
+  dates <- make_deployment_dates(wallow_imgs)
+
+  expect_all_equal(cw$deployment_start, dates$deployment_start)
+  expect_all_equal(cw$deployment_end, dates$deployment_end)
+  expect_all_equal(cw$n_tl_photos, dates$n_tl_photos)
+})
+
 test_that("deployment_label is a grouping key, not a combined string", {
   cw <- collapse_wallow_episodes(wallow_imgs)
   # Each row should have exactly one deployment_label value (no semicolons)
@@ -88,4 +161,41 @@ test_that("collapse functions retain deployment info when data is pre-merged", {
   expect_equal(cm$latitude_sample_station_dd, rep(50.149054, nrow(cm)))
   expect_equal(cm$camera_bearing, rep(28, nrow(cm)))
   expect_false(any(grepl(";", cm$habitat_feature)))
+
+  dates <- make_deployment_dates(migration_imgs)
+  expect_all_equal(cm$deployment_start, dates$deployment_start)
+  expect_all_equal(cm$deployment_end, dates$deployment_end)
+  expect_all_equal(cm$field_deployment_start, deps$deployment_start)
+  expect_all_equal(cm$field_deployment_end, deps$deployment_end)
+  expect_all_equal(cm$n_tl_photos, dates$n_tl_photos)
+})
+
+test_that("merge_deployments_images() uses image-based deployment dates", {
+  stations <- read_sample_station_csv(cam_station_path)
+  deps <- read_deployments_csv(
+    deployment_table_path,
+    cam_station = stations,
+    as_sf = FALSE
+  )
+  dates <- make_deployment_dates(migration_imgs)
+
+  merged <- merge_deployments_images(deps, migration_imgs, as_sf = FALSE)
+  expect_all_equal(merged$deployment_start, dates$deployment_start)
+  expect_all_equal(merged$deployment_end, dates$deployment_end)
+  expect_all_equal(
+    merged$deployment_duration_days,
+    dates$deployment_duration_days
+  )
+  expect_all_equal(merged$field_deployment_start, deps$deployment_start)
+  expect_all_equal(merged$field_deployment_end, deps$deployment_end)
+
+  merged_field <- merge_deployments_images(
+    deps,
+    migration_imgs,
+    as_sf = FALSE,
+    deployment_dates = "field"
+  )
+  expect_all_equal(merged_field$deployment_start, deps$deployment_start)
+  expect_all_equal(merged_field$deployment_end, deps$deployment_end)
+  expect_equal(grep("^field_", names(merged_field), value = TRUE), character())
 })

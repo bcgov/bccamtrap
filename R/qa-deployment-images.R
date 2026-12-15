@@ -371,11 +371,22 @@ plot_diel_activity <- function(image_data, interactive = FALSE, ...) {
 #'
 #' Attach deployment metadata with image data.
 #'
+#' By default, `deployment_start` and `deployment_end` are replaced with dates
+#' calculated from the image data by [make_deployment_dates()]: the first and
+#' last "Time Lapse" photos where the lens was not obscured. The dates from the
+#' deployments field form are kept in `field_deployment_start` and
+#' `field_deployment_end`, and `deployment_duration_days` and
+#' `deployment_duration_valid` are recalculated from the image-based dates.
+#'
 #' @inheritParams qa_deployment_images
 #' @inheritParams read_sample_station_info
 #' @param drop_unjoined if there are unmatched `deployment_labels` between
 #'   deployments and image data, should they be dropped from the output
 #'   (this is equivalent to a [dplyr::inner_join()])? Default is `FALSE`.
+#' @param deployment_dates Source of `deployment_start` and `deployment_end`:
+#'   `"images"` (the default) calculates them from unobscured time lapse photos
+#'   with [make_deployment_dates()]; `"field"` keeps the dates from
+#'   `deployments`.
 #'
 #' @return `data.frame` of class `image_data`, with `deployment` columns attached
 #' @export
@@ -383,9 +394,16 @@ merge_deployments_images <- function(
   deployments,
   image_data,
   drop_unjoined = FALSE,
-  as_sf = TRUE
+  as_sf = TRUE,
+  deployment_dates = c("images", "field")
 ) {
+  deployment_dates <- rlang::arg_match(deployment_dates)
+
   qa_deployment_images(deployments, image_data)
+
+  if (deployment_dates == "images") {
+    deployments <- use_image_deployment_dates(deployments, image_data)
+  }
 
   if (!as_sf) {
     deployments <- sf::st_drop_geometry(deployments)
@@ -409,4 +427,37 @@ merge_deployments_images <- function(
 
   class(all_data) <- setdiff(class(all_data), "deployments")
   all_data
+}
+
+use_image_deployment_dates <- function(deployments, image_data) {
+  image_dates <- dplyr::select(
+    make_deployment_dates(image_data),
+    "deployment_label",
+    "deployment_start",
+    "deployment_end",
+    "n_tl_photos",
+    "n_tl_photos_lens_obscured"
+  )
+
+  deployments <- dplyr::rename(
+    deployments,
+    field_deployment_start = "deployment_start",
+    field_deployment_end = "deployment_end"
+  )
+  deployments <- dplyr::select(
+    deployments,
+    -dplyr::starts_with("deployment_duration")
+  )
+  deployments <- dplyr::left_join(
+    deployments,
+    image_dates,
+    by = "deployment_label"
+  )
+  deployments <- dplyr::relocate(
+    deployments,
+    "deployment_start",
+    "deployment_end",
+    .before = "field_deployment_start"
+  )
+  make_deployment_validity_columns(deployments)
 }

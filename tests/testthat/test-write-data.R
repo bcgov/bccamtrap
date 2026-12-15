@@ -121,7 +121,11 @@ test_that("write_to_spi_sheet() works", {
   )
 
   deployments <- hide_names(make_deployments(test_meta_file2))
-  imgs <- merge_deployments_images(deployments, imgs)
+  imgs <- merge_deployments_images(
+    deployments,
+    imgs,
+    deployment_dates = "field"
+  )
 
   write_to_spi_sheet(
     imgs,

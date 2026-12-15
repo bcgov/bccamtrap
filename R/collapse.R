@@ -2,18 +2,28 @@
 #'
 #' @param df a data frame of migration image data, read in with `read_image_data()`.
 #' @param migration_map A small data.frame defining the upstream
-#' direction(s) of travel for each sample station. Valid upstream values are:
-#'  `"L to R"`, `"R to L"`, `"T to B"`, `"B to T"`.
-#' Columns must include:
-#' - `sample_station_label`
-#' - `upstream`
+#'   direction(s) of travel for each sample station. Valid upstream values
+#'   are: `"L to R"`, `"R to L"`, `"T to B"`, `"B to T"`. Columns must
+#'   include:
+#'   - `sample_station_label`
+#'   - `upstream`
+#'
+#'   A station can have more than one upstream direction: give it one row per
+#'   direction (e.g., `"R to L"` and `"T to B"`). An episode is `"upstream"`
+#'   if it enters from the start of any of these directions, `"downstream"` if
+#'   it enters from the opposite side, and `NA` otherwise. Station labels and
+#'   directions are matched case-insensitively.
 #'
 #' @returns a data frame with motion detection events collapsed into 1 row per
 #' episode, and summary information about each episode (e.g. duration, number
-#' of triggers, total count, direction of travel, ...).
+#' of triggers, total count, direction of travel, ...). Deployment dates are
+#' included: if `df` was created with [merge_deployments_images()], they are
+#' carried through from there; otherwise they are calculated from the time
+#' lapse photos in `df` with [make_deployment_dates()].
 #'
 #' @export
 collapse_migration_episodes <- function(df, migration_map) {
+  df <- add_image_deployment_dates(df)
   df <- prep_for_collapse(df)
   df_collapsed <- collapse_episodes(df, "migration")
   make_travel_direction(df_collapsed, migration_map)
@@ -25,13 +35,28 @@ collapse_migration_episodes <- function(df, migration_map) {
 #'
 #' @returns a data frame with wallow image data collapsed into 1 row per
 #' episode, and summary information about each episode (e.g. duration, number
-#' of triggers, total count, social and wallow behaviour, ...).
+#' of triggers, total count, social and wallow behaviour, ...). Deployment
+#' dates are included: if `df` was created with [merge_deployments_images()],
+#' they are carried through from there; otherwise they are calculated from the
+#' time lapse photos in `df` with [make_deployment_dates()].
 #'
 #' @export
 collapse_wallow_episodes <- function(df) {
+  df <- add_image_deployment_dates(df)
   df <- prep_for_collapse(df)
   df_collapsed <- collapse_episodes(df, "wallow")
   make_wallow_behaviour_columns(df_collapsed)
+}
+
+add_image_deployment_dates <- function(df) {
+  if ("deployment_start" %in% names(df)) {
+    return(df)
+  }
+  image_dates <- dplyr::select(
+    make_deployment_dates(df),
+    -dplyr::any_of(c("study_area_name", "sample_station_label"))
+  )
+  dplyr::left_join(df, image_dates, by = "deployment_label")
 }
 
 prep_for_collapse <- function(df) {
@@ -134,6 +159,10 @@ deployment_retain_cols <- function() {
     "deployment_duration_days",
     "deployment_duration_valid",
     "deployment_status",
+    "field_deployment_start",
+    "field_deployment_end",
+    "n_tl_photos",
+    "n_tl_photos_lens_obscured",
     # Camera metadata
     "camera_make",
     "camera_model",
@@ -187,43 +216,109 @@ combine_strings <- function(x) {
   x
 }
 
-make_travel_direction <- function(df_collapsed, migration_map) {
+make_travel_direction <- function(
+  df_collapsed,
+  migration_map,
+  call = rlang::caller_env()
+) {
   if (
     !all(
       c("sample_station_label", "upstream") %in% names(migration_map)
     )
   ) {
     cli::cli_abort(
-      "migration_map must have columns: sample_station_label, upstream"
+      "{.arg migration_map} must have columns: {.var sample_station_label},
+      {.var upstream}",
+      call = call
+    )
+  }
+
+  map <- data.frame(
+    sample_station_label = migration_map$sample_station_label,
+    station_key = tolower(trimws(migration_map$sample_station_label)),
+    upstream = tolower(gsub("\\s+", " ", trimws(migration_map$upstream)))
+  )
+
+  entry_sides <- c(
+    "l to r" = "left",
+    "r to l" = "right",
+    "t to b" = "top",
+    "b to t" = "bottom"
+  )
+  opposite <- c(left = "right", right = "left", top = "bottom", bottom = "top")
+
+  bad_upstream <- setdiff(map$upstream, names(entry_sides))
+  if (length(bad_upstream) > 0) {
+    cli::cli_abort(
+      c(
+        "Invalid {.var upstream} value{?s} in {.arg migration_map}:
+        {.val {bad_upstream}}.",
+        "i" = "Valid values are {.val {c('L to R', 'R to L', 'T to B', 'B to T')}}."
+      ),
+      call = call
+    )
+  }
+
+  map$up_side <- unname(entry_sides[map$upstream])
+  map <- dplyr::distinct(
+    map,
+    .data$station_key,
+    .data$up_side,
+    .keep_all = TRUE
+  )
+
+  conflicts <- unique(map$sample_station_label[
+    paste(map$station_key, opposite[map$up_side]) %in%
+      paste(map$station_key, map$up_side)
+  ])
+  if (length(conflicts) > 0) {
+    cli::cli_abort(
+      "Station{?s} {.val {conflicts}} in {.arg migration_map} {?has/have}
+      opposite directions both marked as upstream.",
+      call = call
+    )
+  }
+
+  lookup <- dplyr::bind_rows(
+    data.frame(
+      station_key = map$station_key,
+      direction_key = paste("enters from", map$up_side),
+      migration_direction = "upstream"
+    ),
+    data.frame(
+      station_key = map$station_key,
+      direction_key = paste("enters from", opposite[map$up_side]),
+      migration_direction = "downstream"
+    )
+  )
+
+  df_collapsed <- dplyr::mutate(
+    df_collapsed,
+    direction_of_travel = tolower(trimws(.data$direction_of_travel)),
+    station_key = tolower(trimws(.data$sample_station_label)),
+    direction_key = .data$direction_of_travel
+  )
+
+  unmapped <- unique(
+    df_collapsed$sample_station_label[
+      !df_collapsed$station_key %in% map$station_key
+    ]
+  )
+  if (length(unmapped) > 0) {
+    cli::cli_warn(
+      c(
+        "Sample station{?s} {.val {unmapped}} {?is/are} not in
+        {.arg migration_map}.",
+        "i" = "{.var migration_direction} will be {.val {NA}} for
+        {cli::qty(unmapped)}{?its/their} episodes."
+      ),
+      call = call
     )
   }
 
   df_collapsed |>
-    dplyr::mutate(direction_of_travel = tolower(.data$direction_of_travel)) |>
-    dplyr::left_join(migration_map, by = "sample_station_label") |>
-    dplyr::mutate(
-      migration_direction = dplyr::case_when(
-        .data$direction_of_travel == "unk" ~ NA_character_,
-        .data$direction_of_travel == "enters from top" &
-          .data$upstream == "T to B" ~ "upstream",
-        .data$direction_of_travel == "enters from bottom" &
-          .data$upstream == "T to B" ~ "downstream",
-        .data$direction_of_travel == "enters from top" &
-          .data$upstream == "B to T" ~ "downstream",
-        .data$direction_of_travel == "enters from bottom" &
-          .data$upstream == "B to T" ~ "upstream",
-        .data$direction_of_travel == "enters from left" &
-          .data$upstream == "L to R" ~ "upstream",
-        .data$direction_of_travel == "enters from right" &
-          .data$upstream == "L to R" ~ "downstream",
-        .data$direction_of_travel == "enters from left" &
-          .data$upstream == "R to L" ~ "downstream",
-        .data$direction_of_travel == "enters from right" &
-          .data$upstream == "R to L" ~ "upstream",
-        .default = NA_character_
-      )
-    ) |>
-    dplyr::select(-"upstream", )
+    dplyr::left_join(lookup, by = c("station_key", "direction_key")) |>
+    dplyr::select(-"station_key", -"direction_key")
 }
 
 make_wallow_behaviour_columns <- function(df_collapsed) {
@@ -246,12 +341,12 @@ make_wallow_behaviour_columns <- function(df_collapsed) {
       .after = "total_count"
     ) |>
     tidyr::unnest_wider(
-      .data$wallow_behaviour_list,
+      "wallow_behaviour_list",
       names_repair = janitor::make_clean_names,
       transform = \(x) ifelse(is.na(x), FALSE, x)
     ) |>
     tidyr::unnest_wider(
-      .data$social_behaviour_list,
+      "social_behaviour_list",
       names_repair = janitor::make_clean_names,
       transform = \(x) ifelse(is.na(x), FALSE, x)
     )
