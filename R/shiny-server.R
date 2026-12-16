@@ -39,11 +39,18 @@ server <- function(input, output, session) {
         ),
         error = function(e) {
           showNotification(
-            HTML(paste0(
-              "Reading deployments failed:<br/>",
-              "If this is a deployment table from the field data app, ",
-              "load the camera station table first."
-            )),
+            tagList(
+              "Reading deployments failed:",
+              tags$br(),
+              cli::ansi_strip(conditionMessage(e)),
+              if (!is_field_app_table(ssi)) {
+                tagList(
+                  tags$br(),
+                  "If this is a deployment table from the field data app, ",
+                  "load the camera station table first."
+                )
+              }
+            ),
             type = "error"
           )
           NULL

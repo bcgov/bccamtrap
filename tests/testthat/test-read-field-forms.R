@@ -57,6 +57,25 @@ test_that("read_deployments_csv() with cam_station produces sf deployments", {
   )
 })
 
+test_that("read_deployments_csv() matches stations within the same project", {
+  stations <- read_sample_station_csv(cam_station_path)
+  other_project <- stations
+  other_project$project_name <- "Other Project"
+  other_project$latitude_sample_station_dd <- 0
+  stations_both <- rbind(stations, other_project)
+
+  ret <- read_deployments_csv(
+    deployment_table_path,
+    cam_station = stations_both,
+    as_sf = FALSE
+  )
+  expect_equal(nrow(ret), 1)
+  expect_equal(
+    ret$latitude_sample_station_dd,
+    stations$latitude_sample_station_dd
+  )
+})
+
 test_that("read_sample_station_csv() reads field-form format", {
   f <- test_path("sample-station-field-form.csv")
 

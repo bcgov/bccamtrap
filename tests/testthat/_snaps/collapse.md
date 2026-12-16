@@ -24,3 +24,12 @@
       Sample station "SwampLake-B" is not in `migration_map`.
       i `migration_direction` will be NA for its episodes.
 
+# collapse functions error when a deployment label has two stations
+
+    Code
+      collapse_migration_episodes(imgs, migration_map)
+    Condition
+      Error in `collapse_migration_episodes()`:
+      ! Deployment label "Kay-A_20240506" is used for more than one station, study area or project.
+      i Each deployment label in `df` must belong to a single station.
+

@@ -137,6 +137,12 @@ test_that("make_deployment_dates() warns when a deployment has no usable photos"
   expect_equal(out$n_tl_photos_lens_obscured, c(0L, 1L))
 })
 
+test_that("make_deployment_dates() errors when a deployment label has two stations", {
+  imgs <- local_tl_images(rep(FALSE, 7))
+  imgs$deployment_label <- "S1_1"
+  expect_snapshot(make_deployment_dates(imgs), error = TRUE)
+})
+
 test_that("make_deployment_dates() checks the lens_obscured column", {
   imgs <- local_tl_images(c(NA, FALSE, FALSE, FALSE, FALSE, NA, FALSE))
   expect_snapshot(out <- make_deployment_dates(imgs))

@@ -101,14 +101,18 @@ read_deployments_csv <- function(
 
   if (!is.null(cam_station)) {
     station_data <- sf::st_drop_geometry(cam_station)
+    join_by <- intersect(
+      c("wlrs_project_name", "project_name", "sample_station_label"),
+      intersect(names(deployments), names(station_data))
+    )
     station_join_cols <- c(
-      "sample_station_label",
+      join_by,
       setdiff(names(station_data), names(deployments))
     )
     deployments <- dplyr::left_join(
       deployments,
       dplyr::select(station_data, dplyr::any_of(station_join_cols)),
-      by = "sample_station_label"
+      by = join_by
     )
   }
 

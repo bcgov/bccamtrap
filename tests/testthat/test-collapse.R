@@ -126,6 +126,15 @@ test_that("deployment_label is a grouping key, not a combined string", {
   expect_false(any(grepl(";", cw$deployment_label)))
 })
 
+test_that("collapse functions error when a deployment label has two stations", {
+  imgs <- migration_imgs
+  imgs$sample_station_label[1] <- "Other-A"
+  expect_snapshot(
+    collapse_migration_episodes(imgs, migration_map),
+    error = TRUE
+  )
+})
+
 test_that("collapse functions retain deployment info when data is pre-merged", {
   stations <- read_sample_station_csv(cam_station_path)
   deps <- read_deployments_csv(

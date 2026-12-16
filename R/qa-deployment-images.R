@@ -400,6 +400,8 @@ merge_deployments_images <- function(
   deployment_dates = c("images", "field")
 ) {
   deployment_dates <- rlang::arg_match(deployment_dates)
+  check_unique_deployment_labels(deployments)
+  check_unique_deployment_labels(image_data)
 
   qa_deployment_images(deployments, image_data)
 

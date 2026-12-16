@@ -747,6 +747,15 @@
       Warning:
       No unobscured time lapse photos found for deployment "S2_1"; their dates will be missing.
 
+# make_deployment_dates() errors when a deployment label has two stations
+
+    Code
+      make_deployment_dates(imgs)
+    Condition
+      Error in `make_deployment_dates()`:
+      ! Deployment label "S1_1" is used for more than one station, study area or project.
+      i Each deployment label in `image_data` must belong to a single station.
+
 # make_deployment_dates() checks the lens_obscured column
 
     Code

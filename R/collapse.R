@@ -23,6 +23,7 @@
 #'
 #' @export
 collapse_migration_episodes <- function(df, migration_map) {
+  check_unique_deployment_labels(df)
   df <- add_image_deployment_dates(df)
   df <- prep_for_collapse(df)
   df_collapsed <- collapse_episodes(df, "migration")
@@ -42,6 +43,7 @@ collapse_migration_episodes <- function(df, migration_map) {
 #'
 #' @export
 collapse_wallow_episodes <- function(df) {
+  check_unique_deployment_labels(df)
   df <- add_image_deployment_dates(df)
   df <- prep_for_collapse(df)
   df_collapsed <- collapse_episodes(df, "wallow")
@@ -87,10 +89,10 @@ collapse_episodes <- function(df, which = c("migration", "wallow")) {
     dplyr::group_by(
       .data$deployment_label,
       .data$episode_num,
-      .data$species
+      .data$species,
+      dplyr::across(dplyr::any_of(c("sample_station_label", "study_area_name")))
     ) |>
     dplyr::summarise(
-      sample_station_label = dplyr::first(.data$sample_station_label),
       first_date_time = min(.data$date_time, na.rm = TRUE),
       last_date_time = max(.data$date_time, na.rm = TRUE),
       duration_s = as.numeric(difftime(

@@ -234,6 +234,7 @@ make_sample_sessions <- function(
 make_deployment_dates <- function(image_data) {
   check_image_data(image_data)
   image_data <- check_lens_obscured(image_data)
+  check_unique_deployment_labels(image_data)
 
   group_cols <- intersect(
     c("study_area_name", "sample_station_label", "deployment_label"),
@@ -294,6 +295,53 @@ make_deployment_dates <- function(image_data) {
     .after = "deployment_end"
   )
   dplyr::arrange(out, .data$deployment_label)
+}
+
+check_unique_deployment_labels <- function(
+  x,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  context_cols <- intersect(
+    c(
+      "wlrs_project_name",
+      "project_name",
+      "study_area_name",
+      "sample_station_label"
+    ),
+    names(x)
+  )
+  if (!"deployment_label" %in% names(x) || length(context_cols) == 0) {
+    return(invisible(x))
+  }
+  if (inherits(x, "sf")) {
+    x <- sf::st_drop_geometry(x)
+  }
+
+  n_contexts <- dplyr::summarise(
+    dplyr::group_by(x, .data$deployment_label),
+    dplyr::across(
+      dplyr::all_of(context_cols),
+      \(col) dplyr::n_distinct(col, na.rm = TRUE)
+    ),
+    .groups = "drop"
+  )
+  ambiguous <- n_contexts$deployment_label[
+    apply(n_contexts[context_cols] > 1, 1, any)
+  ]
+
+  if (length(ambiguous) > 0) {
+    cli::cli_abort(
+      c(
+        "{cli::qty(ambiguous)}Deployment label{?s} {.val {ambiguous}}
+        {?is/are} used for more than one station, study area or project.",
+        "i" = "Each deployment label in {.arg {arg}} must belong to a single
+        station."
+      ),
+      call = call
+    )
+  }
+  invisible(x)
 }
 
 check_lens_obscured <- function(image_data, call = rlang::caller_env()) {

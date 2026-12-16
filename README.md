@@ -29,6 +29,8 @@ the core functionality of the package, including the bundled Shiny app.
     5.  [Sampling sessions](#sampling-sessions)
     6.  [Analysis data](#analysis-data)
     7.  [Write Data to SPI template](#write-data-to-spi-template)
+    8.  [Elk migration and wallow
+        cameras](#elk-migration-and-wallow-cameras)
 3.  [Shiny](#bccamtrapp-shiny-app)
 
 ## Installation
@@ -1174,6 +1176,141 @@ fill_spi_template_ff(
   file = "~/Desktop/SPI_output_from_ff.xlsx"
 )
 ```
+
+### Elk migration and wallow cameras
+
+The elk migration and wallow projects use their own Timelapse templates
+(Elk Migration and Elk Wallows) and record stations and deployments in
+the new field data app. The workflow for both is:
+
+1.  Read the Timelapse CSV files and check them.
+2.  Work out when each camera was recording, from its daily time lapse
+    photos.
+3.  Read the camera station and deployment tables from the field data
+    app.
+4.  Combine the deployment information with the image data.
+5.  Collapse the motion-detection photos or videos into episodes.
+
+Read the CSV files exactly as they are exported from Timelapse. Don't
+collapse them into episodes first: collapsing removes the time lapse
+photos, which are needed to work out when each camera was recording.
+
+#### 1. Read and check the image data
+
+`read_image_data()` needs to know which Timelapse template was used. If
+the template name is in the file names (for example
+`Station-A_Template_Elk_Migration_v1.csv`) it is found automatically.
+Otherwise, give the path to the template; both elk templates are
+included in the package:
+
+``` r
+migration_data <- read_image_data(
+  "path/to/migration-csvs/",
+  template = system.file(
+    "extdata/timelapse-templates/TimelapseTemplate_Elk_Migration_v1.tdb",
+    package = "bccamtrap"
+  )
+)
+
+qa_image_data(migration_data, check_snow = FALSE, exclude_human_use = FALSE)
+```
+
+For wallow cameras, use `TimelapseTemplate_Elk_Wallows_v1.tdb`.
+
+#### 2. When was each camera recording?
+
+The field form records when someone visited a camera, which can be well
+before it started recording or after it stopped (for example, a dead
+battery, or snow over the lens). Instead, `make_deployment_dates()` uses
+each camera's daily time lapse photos, ignoring any where
+"Lens Obscured" is checked:
+
+``` r
+migration_dates <- make_deployment_dates(migration_data)
+migration_dates
+```
+
+Each deployment starts on its first time lapse photo with a clear lens
+and ends on its last one. Days in the middle of a deployment when the
+lens was covered don't shorten it, but they are left out of
+`n_days_active`, the number of days with at least one clear-lens time
+lapse photo. There is a warning if a time lapse photo has no
+"Lens Obscured" value (it is treated as clear), or if a deployment has
+no clear-lens time lapse photos (its dates are left blank).
+
+There's no need to run this before the next steps, as merging and
+collapsing do it themselves, but it is a good way to check the dates.
+
+#### 3. Read the field data app tables
+
+The deployment table from the field data app doesn't include station
+coordinates, so read the camera station table first and pass it to
+`cam_station`:
+
+``` r
+stations <- read_sample_station_csv("path/to/cam-station-table.csv")
+
+deployments <- read_deployments_csv(
+  "path/to/deployment-table.csv",
+  cam_station = stations
+)
+```
+
+#### 4. Combine deployments and images
+
+``` r
+migration_merged <- merge_deployments_images(deployments, migration_data)
+```
+
+This warns about deployments found in only one of the two inputs, and
+about images taken outside the field visit dates. The deployment start
+and end dates then come from the time lapse photos, as in step 2; the
+field form dates are kept in `field_deployment_start` and
+`field_deployment_end`.
+
+#### 5. Collapse into episodes
+
+For migration cameras, `collapse_migration_episodes()` needs to know
+which direction of travel is upstream at each station, as seen by its
+camera: `"L to R"`, `"R to L"`, `"T to B"` or `"B to T"`. If more than
+one direction counts as upstream at a station, give it one row for each:
+
+``` r
+migration_map <- data.frame(
+  sample_station_label = c("Creek-A", "Creek-B", "Lake-A", "Lake-A"),
+  upstream = c("L to R", "R to L", "R to L", "T to B")
+)
+
+migration_episodes <- collapse_migration_episodes(
+  migration_merged,
+  migration_map = migration_map
+)
+```
+
+The result has one row per deployment, episode and species, with the
+number of animals in each age and sex class, antler classes, and
+`migration_direction` (`"upstream"` or `"downstream"`). There is an
+error if a station has opposite directions both marked as upstream, and
+a warning for stations in the data that are missing from `migration_map`
+(their episodes have no direction).
+
+For wallow cameras, use `collapse_wallow_episodes()` on wallow data
+prepared as in steps 1 to 4. Instead of a direction, it adds a
+true/false column for each wallow behaviour (`wallow_*`) and social
+behaviour (`social_*`) recorded in the data, showing whether it was seen
+in that episode:
+
+``` r
+wallow_episodes <- collapse_wallow_episodes(wallow_merged)
+```
+
+Both functions also work on image data that hasn't been combined with
+the field data app tables. The deployment dates are still worked out
+from the time lapse photos, but there is no station or camera
+information.
+
+The relative activity index (RAI) functions above don't work with
+collapsed episodes yet.
 
 ### bccamtrapp() Shiny App
 

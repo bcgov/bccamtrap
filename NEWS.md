@@ -12,7 +12,7 @@
 
 * `make_deployments()` now marks deployments that start and end on the same day as not valid. Previously, deployments read from the SPI data sheet were marked as valid even when they lasted 0 days.
 
-* `merge_deployments_images()` now uses deployment start and end dates worked out from the time lapse photos (see `make_deployment_dates()`) instead of the dates on the field form, and recalculates each deployment's length and whether it is valid from these dates. The dates from the field form are kept in separate columns, `field_deployment_start` and `field_deployment_end`. Setting `deployment_dates = "field"` uses the field form dates, as before. (#42)
+* `merge_deployments_images()` now uses deployment start and end dates worked out from the time lapse photos (see `make_deployment_dates()`) instead of the dates on the field form, and recalculates each deployment's length and whether it is valid from these dates. The dates from the field form are kept in separate columns, `field_deployment_start` and `field_deployment_end`. Setting `deployment_dates = "field"` uses the field form dates, as before. There is now an error if the same deployment label is used for more than one station, study area or project, instead of their data being mixed up. (#42)
 
 * `read_deployments_csv()` can now read the deployment table exported from the new field data app, as well as the older field form, and works out which one it has been given. The new table doesn't include station coordinates; to add them (which is needed to map the deployments), supply the station table read with `read_sample_station_csv()` using `cam_station`. (#42)
 
