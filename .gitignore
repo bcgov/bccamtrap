@@ -10,7 +10,7 @@ docs
 
 /.quarto/
 **/*.quarto_ipynb
-/.positai/
+/.posit/assistant/
 /inst/extdata/example-data/
 AGENTS.md
 HANDOFF.md
