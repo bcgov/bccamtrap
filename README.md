@@ -308,7 +308,9 @@ mapview(deployments, zcol = "sample_station_label")
 ### Project Metadata: Field Form CSV files
 
 There are also two functions for reading in the different csv outputs
-from the field forms: Sample Stations, and Deployments:
+from the field forms: Sample Stations, and Deployments. They also read
+the camera station and deployment tables exported from the new field
+data app, and work out which format they have been given:
 
 ``` r
 sample_station_info <- read_sample_station_csv("path-to-sample-stations.csv")
@@ -316,6 +318,17 @@ sample_station_info <- read_sample_station_csv("path-to-sample-stations.csv")
 
 ``` r
 deployments <- read_deployments_csv("path-to-deployments.csv")
+```
+
+The deployment table from the field data app doesn't include station
+coordinates. To add them (needed to map the deployments), pass the
+sample station information to `cam_station`:
+
+``` r
+deployments <- read_deployments_csv(
+  "path-to-deployments.csv",
+  cam_station = sample_station_info
+)
 ```
 
 ### Image data
@@ -434,7 +447,11 @@ qa_deployment_images(deployments, image_data)
 ```
 
 Use `merge_deployments_images()` to join the deployment metadata to the
-images:
+images. By default, each deployment's start and end dates are worked out
+from its time lapse photos, ignoring any where the lens was covered (see
+`make_deployment_dates()`). The dates from the deployment metadata are
+kept in `field_deployment_start` and `field_deployment_end`. To use the
+field dates instead, set `deployment_dates = "field"`:
 
 ``` r
 images_with_metadata <- merge_deployments_images(deployments, image_data)
