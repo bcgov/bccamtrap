@@ -17,6 +17,9 @@
 - [`fill_spi_template_ff()`](https://bcgov.github.io/bccamtrap/reference/fill_spi_template_ff.md)
   : Write data to a new SPI submission file from field form data
 
+- [`make_deployment_dates()`](https://bcgov.github.io/bccamtrap/reference/make_deployment_dates.md)
+  : Calculate deployment dates from timelapse images
+
 - [`make_deployments()`](https://bcgov.github.io/bccamtrap/reference/make_deployments.md)
   : Create a spatial data frame of deployments
 

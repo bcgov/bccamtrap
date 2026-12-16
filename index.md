@@ -20,6 +20,8 @@ the core functionality of the package, including the bundled Shiny app.
     5.  [Sampling sessions](#sampling-sessions)
     6.  [Analysis data](#analysis-data)
     7.  [Write Data to SPI template](#write-data-to-spi-template)
+    8.  [Elk migration and wallow
+        cameras](#elk-migration-and-wallow-cameras)
 3.  [Shiny](#bccamtrapp-shiny-app)
 
 ## Installation
@@ -32,12 +34,14 @@ it first):
 If don’t have devtools installed, install it:
 
 ``` r
+
 install.packages("devtools")
 ```
 
 Then you can install the bccamtrap package:
 
 ``` r
+
 devtools::install_github("bcgov/bccamtrap")
 ```
 
@@ -65,6 +69,7 @@ To begin, set the paths to the project metadata file, and the folder
 containing the TimeLapse image files:
 
 ``` r
+
 library(bccamtrap)
 
 metadata_path <- "~/data/project-files/project_1_RISC_WCR_Database_Template_v20230518.xlsm"
@@ -79,11 +84,12 @@ read the relevant tabs:
 #### Project Information
 
 ``` r
+
 proj <- read_project_info(metadata_path)
 proj
 #> # A tibble: 1 × 4
 #>   spi_project_id project_name                  survey_name survey_intensity_code
-#> * <chr>          <chr>                         <chr>       <chr>                
+#> * <chr>          <chr>                         <chr>       <chr>
 #> 1 <NA>           2022 - ongoing - Roosevelt E… 2022-2023 … <NA>
 ```
 
@@ -95,37 +101,36 @@ This format allows us to work with it as a regular data frame, but also
 do spatial things with it.
 
 ``` r
+
 sample_stations <- read_sample_station_info(metadata_path)
 sample_stations
 ```
 
-``` R
-#> Simple feature collection with 21 features and 29 fields
-#> Geometry type: POINT
-#> Dimension:     XY
-#> Bounding box:  xmin: -125.8534 ymin: 53.6787 xmax: -125.0136 ymax: 53.73782
-#> Geodetic CRS:  WGS 84
-#> # A tibble: 21 × 24
-#>    wlrs_project_name      study_area_name study_area_photos sample_station_label
-#>    <chr>                  <chr>           <chr>             <chr>               
-#>  1 2022 - ongoing - Roos… Test Project    Y                 19_1                
-#>  2 2022 - ongoing - Roos… Test Project    Y                 19_2                
-#>  3 2022 - ongoing - Roos… Test Project    Y                 20                  
-#>  4 2022 - ongoing - Roos… Test Project    Y                 21_1                
-#>  5 2022 - ongoing - Roos… Test Project    Y                 21_2                
-#>  6 2022 - ongoing - Roos… Test Project    Y                 24                  
-#>  7 2022 - ongoing - Roos… Test Project    Y                 25                  
-#>  8 2022 - ongoing - Roos… Test Project    Y                 26                  
-#>  9 2022 - ongoing - Roos… Test Project    Y                 27                  
-#> 10 2022 - ongoing - Roos… Test Project    Y                 28                  
-#> # ℹ 11 more rows
-#> # ℹ 20 more variables: station_status <chr>, number_of_cameras <dbl>,
-#> #   set_date <dttm>, general_location <chr>, elevation_m <dbl>,
-#> #   slope_percent <dbl>, aspect_degrees <dbl>, crown_closure_percent <dbl>,
-#> #   camera_bearing_degrees <dbl>, camera_height_cm <dbl>,
-#> #   distance_to_feature_m <dbl>, visible_range_m <dbl>, habitat_feature <chr>,
-#> #   lock <chr>, code <chr>, sample_station_comments <chr>, …
-```
+    #> Simple feature collection with 21 features and 29 fields
+    #> Geometry type: POINT
+    #> Dimension:     XY
+    #> Bounding box:  xmin: -125.8534 ymin: 53.6787 xmax: -125.0136 ymax: 53.73782
+    #> Geodetic CRS:  WGS 84
+    #> # A tibble: 21 × 24
+    #>    wlrs_project_name      study_area_name study_area_photos sample_station_label
+    #>    <chr>                  <chr>           <chr>             <chr>
+    #>  1 2022 - ongoing - Roos… Test Project    Y                 19_1
+    #>  2 2022 - ongoing - Roos… Test Project    Y                 19_2
+    #>  3 2022 - ongoing - Roos… Test Project    Y                 20
+    #>  4 2022 - ongoing - Roos… Test Project    Y                 21_1
+    #>  5 2022 - ongoing - Roos… Test Project    Y                 21_2
+    #>  6 2022 - ongoing - Roos… Test Project    Y                 24
+    #>  7 2022 - ongoing - Roos… Test Project    Y                 25
+    #>  8 2022 - ongoing - Roos… Test Project    Y                 26
+    #>  9 2022 - ongoing - Roos… Test Project    Y                 27
+    #> 10 2022 - ongoing - Roos… Test Project    Y                 28
+    #> # ℹ 11 more rows
+    #> # ℹ 20 more variables: station_status <chr>, number_of_cameras <dbl>,
+    #> #   set_date <dttm>, general_location <chr>, elevation_m <dbl>,
+    #> #   slope_percent <dbl>, aspect_degrees <dbl>, crown_closure_percent <dbl>,
+    #> #   camera_bearing_degrees <dbl>, camera_height_cm <dbl>,
+    #> #   distance_to_feature_m <dbl>, visible_range_m <dbl>, habitat_feature <chr>,
+    #> #   lock <chr>, code <chr>, sample_station_comments <chr>, …
 
 Use the
 [`qa_stations_spatial()`](https://bcgov.github.io/bccamtrap/reference/qa_stations_spatial.md)
@@ -133,6 +138,7 @@ function to run some basic spatial validation on the data - namely
 checking for spatial outliers:
 
 ``` r
+
 sample_stations <- qa_stations_spatial(sample_stations)
 #> ! Station 19_1 appears to be very far away from other stations. Please check
 #> its coordinates.
@@ -142,6 +148,7 @@ Use the [`summary()`](https://rdrr.io/r/base/summary.html) method for
 Sample Station Info for basic descriptive stats:
 
 ``` r
+
 summary(sample_stations)
 #> ┌ Test Project ───────┐
 #> │                     │
@@ -150,11 +157,11 @@ summary(sample_stations)
 #> └─────────────────────┘
 #> ℹ 18 sample stations in 21 locations.
 #> ℹ Summary of station distances (m):
-#>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+#>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max.
 #>     5.078  4247.811  8712.001 11935.958 14562.387 55516.285
 #> ✖ Detected 1 potential spatial outlier.
 #> ℹ Station status summary:
-#> Camera Active  Camera Moved 
+#> Camera Active  Camera Moved
 #>            18             3
 #> ℹ Set dates: Between 2022-11-07 and 2023-11-16
 #> ! Run `map_stations(object)` to view stations on a map.
@@ -166,9 +173,8 @@ function to create an interactive map the of the stations. This will
 show any potential outlying stations, indicating possible data errors:
 
 ``` r
+
 map_stations(sample_stations)
-#> systemfonts and textshaping have been compiled with different versions of Freetype. Because of this, textshaping will not use the font cache provided by systemfonts
-#> Google Chrome was not found. Try setting the `CHROMOTE_CHROME` environment variable to the executable of a Chromium-based browser, such as Google Chrome, Chromium or Brave.
 ```
 
 ![](reference/figures/README-map-stations-1.png)
@@ -179,66 +185,64 @@ Read camera information using
 [`read_camera_info()`](https://bcgov.github.io/bccamtrap/reference/read_camera_info.md):
 
 ``` r
+
 camera_info <- read_camera_info(metadata_path)
 camera_info
 ```
 
-``` R
-#> Simple feature collection with 21 features and 14 fields
-#> Geometry type: POINT
-#> Dimension:     XY
-#> Bounding box:  xmin: NA ymin: NA xmax: NA ymax: NA
-#> Geodetic CRS:  WGS 84
-#> # A tibble: 21 × 9
-#>    wlrs_project_name         study_area_name parent_sample_statio…¹ camera_label
-#>    <chr>                     <chr>           <chr>                  <chr>       
-#>  1 2022 - ongoing - Rooseve… Test Project    19_1                   UBC 2       
-#>  2 2022 - ongoing - Rooseve… Test Project    19_2                   UBC 1       
-#>  3 2022 - ongoing - Rooseve… Test Project    20                     Eco1059     
-#>  4 2022 - ongoing - Rooseve… Test Project    21_1                   Eco1057     
-#>  5 2022 - ongoing - Rooseve… Test Project    21_2                   Eco7998     
-#>  6 2022 - ongoing - Rooseve… Test Project    24                     Eco1050     
-#>  7 2022 - ongoing - Rooseve… Test Project    25                     Eco1040     
-#>  8 2022 - ongoing - Rooseve… Test Project    26                     Eco7939     
-#>  9 2022 - ongoing - Rooseve… Test Project    27                     Eco6690     
-#> 10 2022 - ongoing - Rooseve… Test Project    28                     UBC 4       
-#> # ℹ 11 more rows
-#> # ℹ abbreviated name: ¹​parent_sample_station_label
-#> # ℹ 5 more variables: make_of_camera_code <chr>, model_of_camera <chr>,
-#> #   camera_comments <chr>, site_description_comments <chr>,
-#> #   site_description_date <dttm>
-```
+    #> Simple feature collection with 21 features and 14 fields
+    #> Geometry type: POINT
+    #> Dimension:     XY
+    #> Bounding box:  xmin: -121.4386 ymin: 44.88665 xmax: -120.7495 ymax: 44.96547
+    #> Geodetic CRS:  WGS 84
+    #> # A tibble: 21 × 9
+    #>    wlrs_project_name         study_area_name parent_sample_statio…¹ camera_label
+    #>    <chr>                     <chr>           <chr>                  <chr>
+    #>  1 2022 - ongoing - Rooseve… Test Project    19_1                   UBC 2
+    #>  2 2022 - ongoing - Rooseve… Test Project    19_2                   UBC 1
+    #>  3 2022 - ongoing - Rooseve… Test Project    20                     Eco1059
+    #>  4 2022 - ongoing - Rooseve… Test Project    21_1                   Eco1057
+    #>  5 2022 - ongoing - Rooseve… Test Project    21_2                   Eco7998
+    #>  6 2022 - ongoing - Rooseve… Test Project    24                     Eco1050
+    #>  7 2022 - ongoing - Rooseve… Test Project    25                     Eco1040
+    #>  8 2022 - ongoing - Rooseve… Test Project    26                     Eco7939
+    #>  9 2022 - ongoing - Rooseve… Test Project    27                     Eco6690
+    #> 10 2022 - ongoing - Rooseve… Test Project    28                     UBC 4
+    #> # ℹ 11 more rows
+    #> # ℹ abbreviated name: ¹​parent_sample_station_label
+    #> # ℹ 5 more variables: make_of_camera_code <chr>, model_of_camera <chr>,
+    #> #   camera_comments <chr>, site_description_comments <chr>,
+    #> #   site_description_date <dttm>
 
 #### Camera Setup and Checks:
 
 ``` r
+
 camera_setup_checks <- read_cam_setup_checks(metadata_path)
 camera_setup_checks
 ```
 
-``` R
-#> ! Data is missing expected column: "data_qc_complete"
-#> # A tibble: 43 × 31
-#>    wlrs_project_name       study_area_name sample_station_label deployment_label
-#>    <chr>                   <chr>           <chr>                <chr>           
-#>  1 2022 - ongoing - Roose… Test Project    19_1                 <NA>            
-#>  2 2022 - ongoing - Roose… Test Project    19_2                 <NA>            
-#>  3 2022 - ongoing - Roose… Test Project    20                   <NA>            
-#>  4 2022 - ongoing - Roose… Test Project    21_1                 <NA>            
-#>  5 2022 - ongoing - Roose… Test Project    21_2                 <NA>            
-#>  6 2022 - ongoing - Roose… Test Project    24                   <NA>            
-#>  7 2022 - ongoing - Roose… Test Project    25                   <NA>            
-#>  8 2022 - ongoing - Roose… Test Project    26                   <NA>            
-#>  9 2022 - ongoing - Roose… Test Project    27                   <NA>            
-#> 10 2022 - ongoing - Roose… Test Project    28                   <NA>            
-#> # ℹ 33 more rows
-#> # ℹ 27 more variables: camera_label <chr>, surveyors <chr>,
-#> #   date_time_checked <dttm>, sampling_start <dttm>, sampling_end <dttm>,
-#> #   total_visit_or_deployment_time <dbl>, unit_of_total_time_code <chr>,
-#> #   visit_type <chr>, camera_status_on_arrival <chr>, battery_level <chr>,
-#> #   batteries_changed <chr>, number_of_photos <dbl>, quiet_period_s <chr>,
-#> #   trigger_sensitivity <chr>, trigger_timing_s <dbl>, …
-```
+    #> ! Data is missing expected column: "data_qc_complete"
+    #> # A tibble: 43 × 31
+    #>    wlrs_project_name       study_area_name sample_station_label deployment_label
+    #>    <chr>                   <chr>           <chr>                <chr>
+    #>  1 2022 - ongoing - Roose… Test Project    19_1                 <NA>
+    #>  2 2022 - ongoing - Roose… Test Project    19_2                 <NA>
+    #>  3 2022 - ongoing - Roose… Test Project    20                   <NA>
+    #>  4 2022 - ongoing - Roose… Test Project    21_1                 <NA>
+    #>  5 2022 - ongoing - Roose… Test Project    21_2                 <NA>
+    #>  6 2022 - ongoing - Roose… Test Project    24                   <NA>
+    #>  7 2022 - ongoing - Roose… Test Project    25                   <NA>
+    #>  8 2022 - ongoing - Roose… Test Project    26                   <NA>
+    #>  9 2022 - ongoing - Roose… Test Project    27                   <NA>
+    #> 10 2022 - ongoing - Roose… Test Project    28                   <NA>
+    #> # ℹ 33 more rows
+    #> # ℹ 27 more variables: camera_label <chr>, surveyors <chr>,
+    #> #   date_time_checked <dttm>, sampling_start <dttm>, sampling_end <dttm>,
+    #> #   total_visit_or_deployment_time <dbl>, unit_of_total_time_code <chr>,
+    #> #   visit_type <chr>, camera_status_on_arrival <chr>, battery_level <chr>,
+    #> #   batteries_changed <chr>, number_of_photos <dbl>, quiet_period_s <chr>,
+    #> #   trigger_sensitivity <chr>, trigger_timing_s <dbl>, …
 
 #### Deployments
 
@@ -250,43 +254,43 @@ with the
 function.
 
 ``` r
+
 deployments <- make_deployments(metadata_path)
 deployments
 ```
 
-``` R
-#> ! Data is missing expected column: "data_qc_complete"
-#> Simple feature collection with 28 features and 62 fields
-#> Geometry type: POINT
-#> Dimension:     XY
-#> Bounding box:  xmin: -124.3165 ymin: 48.17038 xmax: -123.5766 ymax: 48.23407
-#> Geodetic CRS:  WGS 84
-#> # A tibble: 28 × 57
-#>    wlrs_project_name       study_area_name sample_station_label deployment_label
-#>    <chr>                   <chr>           <chr>                <chr>           
-#>  1 2022 - ongoing - Roose… Test Project    19_1                 19_1_20230605   
-#>  2 2022 - ongoing - Roose… Test Project    19_2                 19_2_20230605   
-#>  3 2022 - ongoing - Roose… Test Project    20                   20_20230605     
-#>  4 2022 - ongoing - Roose… Test Project    21_1                 21_20230605     
-#>  5 2022 - ongoing - Roose… Test Project    21_2                 21_2_20230605   
-#>  6 2022 - ongoing - Roose… Test Project    24                   24_20230708     
-#>  7 2022 - ongoing - Roose… Test Project    25                   25_20230710     
-#>  8 2022 - ongoing - Roose… Test Project    26                   26_20230710     
-#>  9 2022 - ongoing - Roose… Test Project    27                   27_20230605     
-#> 10 2022 - ongoing - Roose… Test Project    28                   28_20230605     
-#> # ℹ 18 more rows
-#> # ℹ 53 more variables: camera_label <chr>, surveyors <chr>,
-#> #   date_time_checked <dttm>, sampling_end <dttm>,
-#> #   total_visit_or_deployment_time <dbl>, unit_of_total_time_code <chr>,
-#> #   visit_type <chr>, camera_status_on_arrival <chr>, battery_level <chr>,
-#> #   batteries_changed <chr>, number_of_photos <dbl>, quiet_period_s <chr>,
-#> #   trigger_sensitivity <chr>, trigger_timing_s <dbl>, …
-```
+    #> ! Data is missing expected column: "data_qc_complete"
+    #> Simple feature collection with 28 features and 62 fields
+    #> Geometry type: POINT
+    #> Dimension:     XY
+    #> Bounding box:  xmin: -131.3494 ymin: 46.49045 xmax: -130.6299 ymax: 46.53455
+    #> Geodetic CRS:  WGS 84
+    #> # A tibble: 28 × 57
+    #>    wlrs_project_name       study_area_name sample_station_label deployment_label
+    #>    <chr>                   <chr>           <chr>                <chr>
+    #>  1 2022 - ongoing - Roose… Test Project    19_1                 19_1_20230605
+    #>  2 2022 - ongoing - Roose… Test Project    19_2                 19_2_20230605
+    #>  3 2022 - ongoing - Roose… Test Project    20                   20_20230605
+    #>  4 2022 - ongoing - Roose… Test Project    21_1                 21_20230605
+    #>  5 2022 - ongoing - Roose… Test Project    21_2                 21_2_20230605
+    #>  6 2022 - ongoing - Roose… Test Project    24                   24_20230708
+    #>  7 2022 - ongoing - Roose… Test Project    25                   25_20230710
+    #>  8 2022 - ongoing - Roose… Test Project    26                   26_20230710
+    #>  9 2022 - ongoing - Roose… Test Project    27                   27_20230605
+    #> 10 2022 - ongoing - Roose… Test Project    28                   28_20230605
+    #> # ℹ 18 more rows
+    #> # ℹ 53 more variables: camera_label <chr>, surveyors <chr>,
+    #> #   date_time_checked <dttm>, sampling_end <dttm>,
+    #> #   total_visit_or_deployment_time <dbl>, unit_of_total_time_code <chr>,
+    #> #   visit_type <chr>, camera_status_on_arrival <chr>, battery_level <chr>,
+    #> #   batteries_changed <chr>, number_of_photos <dbl>, quiet_period_s <chr>,
+    #> #   trigger_sensitivity <chr>, trigger_timing_s <dbl>, …
 
 There is a handy [`summary()`](https://rdrr.io/r/base/summary.html)
 method for this as well:
 
 ``` r
+
 summary(deployments)
 #> ┌ Test Project ───┐
 #> │                 │
@@ -296,7 +300,7 @@ summary(deployments)
 #> ℹ 15 sample stations in 28 deploymentss.
 #> ℹ Deployment lengths range between 113 and 245 days.
 #> ℹ Camera status on arrival summary:
-#> Active 
+#> Active
 #>     28
 #> ℹ There are 19201 images. Photos per deployment range betwen 189 and 3554.
 ```
@@ -307,6 +311,7 @@ the column you’d like to colour the points by. Clicking on a point will
 give you the details of that deployment.
 
 ``` r
+
 library(mapview)
 mapview(deployments, zcol = "sample_station_label")
 ```
@@ -316,14 +321,30 @@ mapview(deployments, zcol = "sample_station_label")
 ### Project Metadata: Field Form CSV files
 
 There are also two functions for reading in the different csv outputs
-from the field forms: Sample Stations, and Deployments:
+from the field forms: Sample Stations, and Deployments. They also read
+the camera station and deployment tables exported from the new field
+data app, and work out which format they have been given:
 
 ``` r
+
 sample_station_info <- read_sample_station_csv("path-to-sample-stations.csv")
 ```
 
 ``` r
+
 deployments <- read_deployments_csv("path-to-deployments.csv")
+```
+
+The deployment table from the field data app doesn’t include station
+coordinates. To add them (needed to map the deployments), pass the
+sample station information to `cam_station`:
+
+``` r
+
+deployments <- read_deployments_csv(
+  "path-to-deployments.csv",
+  cam_station = sample_station_info
+)
 ```
 
 ### Image data
@@ -342,6 +363,7 @@ example `Camera01_Template_Ungulate_General_v2.csv` -
 will detect it automatically and select the matching bundled template:
 
 ``` r
+
 image_data <- read_image_data(data_path)
 image_data
 ```
@@ -354,6 +376,7 @@ will present an interactive menu of the bundled templates to choose from
 when run in an interactive R session:
 
 ``` r
+
 image_data <- read_image_data(data_path)
 #> No Timelapse template found in filenames. Which template do you want to use? (0 to exit)
 #>
@@ -374,37 +397,37 @@ argument. This is useful when working with a custom or newer template
 not yet bundled with the package:
 
 ``` r
+
 image_data <- read_image_data(data_path, template = "path/to/MyTemplate.tdb")
 image_data
 ```
 
-``` R
-#> # A tibble: 11,833 × 43
-#>    root_folder study_area_name sample_station_label deployment_label
-#>    <chr>       <chr>           <chr>                <chr>           
-#>  1 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  2 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  3 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  4 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  5 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  6 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  7 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  8 100RECNX    Test Project    19_1                 19_1_20230605   
-#>  9 100RECNX    Test Project    19_1                 19_1_20230605   
-#> 10 100RECNX    Test Project    19_1                 19_1_20230605   
-#> # ℹ 11,823 more rows
-#> # ℹ 39 more variables: date_time <dttm>, episode <chr>, species <chr>,
-#> #   total_count_episode <int>, obj_count_image <int>, adult_male <int>,
-#> #   adult_female <int>, adult_unclassified_sex <int>, yearling_male <int>,
-#> #   yearling_female <int>, yearling_unclassified_sex <int>,
-#> #   young_of_year_unclassified_sex <int>, juvenile_unclassified_sex <int>,
-#> #   male_unclassified_age <int>, female_unclassified_age <int>, …
-```
+    #> # A tibble: 11,833 × 43
+    #>    root_folder study_area_name sample_station_label deployment_label
+    #>    <chr>       <chr>           <chr>                <chr>
+    #>  1 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  2 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  3 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  4 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  5 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  6 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  7 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  8 100RECNX    Test Project    19_1                 19_1_20230605
+    #>  9 100RECNX    Test Project    19_1                 19_1_20230605
+    #> 10 100RECNX    Test Project    19_1                 19_1_20230605
+    #> # ℹ 11,823 more rows
+    #> # ℹ 39 more variables: date_time <dttm>, episode <chr>, species <chr>,
+    #> #   total_count_episode <int>, obj_count_image <int>, adult_male <int>,
+    #> #   adult_female <int>, adult_unclassified_sex <int>, yearling_male <int>,
+    #> #   yearling_female <int>, yearling_unclassified_sex <int>,
+    #> #   young_of_year_unclassified_sex <int>, juvenile_unclassified_sex <int>,
+    #> #   male_unclassified_age <int>, female_unclassified_age <int>, …
 
 Again, we can use the [`summary()`](https://rdrr.io/r/base/summary.html)
 method to get an overview of the image data.
 
 ``` r
+
 summary(image_data)
 #> ┌ Test Project ─────┐
 #> │                   │
@@ -413,7 +436,7 @@ summary(image_data)
 #> └───────────────────┘
 #> ℹ 11833 images in 17 deployments at 15 sample stations.
 #> ℹ Image counts by trigger mode:
-#> Motion Detection       Time Lapse 
+#> Motion Detection       Time Lapse
 #>             8657             3176
 #> ℹ 117 images with lens obscured.
 #> ℹ 25 images starred.
@@ -422,11 +445,11 @@ summary(image_data)
 #> ℹ Temperatures are between -10 and 37 C.
 #> ℹ Snow depths are between 0 and 135 cm.
 #> ℹ Species counts:
-#> Avian (comments)       Black Bear           Cougar        Mule Deer 
-#>                6              130               12              155 
-#> Other (comments)   Pacific Marten     Red Squirrel    Roosevelt Elk 
-#>                1                2                1               88 
-#>             <NA> 
+#> Avian (comments)       Black Bear           Cougar        Mule Deer
+#>                6              130               12              155
+#> Other (comments)   Pacific Marten     Red Squirrel    Roosevelt Elk
+#>                1                2                1               88
+#>             <NA>
 #>            11438
 #> ! Run `qa_deployment_images()` to crosscheck images with deployments.
 #> ! Run `qa_image_data()` to run various QA checks.
@@ -442,6 +465,7 @@ Deployment labels that are present in the image data but not in the
 deployment data indicate a potential problem.
 
 ``` r
+
 qa_deployment_images(deployments, image_data)
 #> ! The following deployment labels are present in `image_data` but not `deployments`: "21_1_20230605", "2022-11-10", and "2023-01-10"
 #> ! The following deployment labels are present in `deployments` but not `image_data`: "21_20230605", "19_1_20231107", "19_2_20231107", "20_20231107", "21_20231107", "21_2_20231108", "25_20231031", "26_20231031", "27_20231031", "28_20231031", "29_1_20231031", "29_2_20231031", "29_3_20231107", and "31_20231107"
@@ -449,33 +473,40 @@ qa_deployment_images(deployments, image_data)
 
 Use
 [`merge_deployments_images()`](https://bcgov.github.io/bccamtrap/reference/merge_deployments_images.md)
-to join the deployment metadata to the images:
+to join the deployment metadata to the images. By default, each
+deployment’s start and end dates are worked out from its time lapse
+photos, ignoring any where the lens was covered (see
+[`make_deployment_dates()`](https://bcgov.github.io/bccamtrap/reference/make_deployment_dates.md)).
+The dates from the deployment metadata are kept in
+`field_deployment_start` and `field_deployment_end`. To use the field
+dates instead, set `deployment_dates = "field"`:
 
 ``` r
+
 images_with_metadata <- merge_deployments_images(deployments, image_data)
 #> ! The following deployment labels are present in `image_data` but not `deployments`: "21_1_20230605", "2022-11-10", and "2023-01-10"
 #> ! The following deployment labels are present in `deployments` but not `image_data`: "21_20230605", "19_1_20231107", "19_2_20231107", "20_20231107", "21_20231107", "21_2_20231108", "25_20231031", "26_20231031", "27_20231031", "28_20231031", "29_1_20231031", "29_2_20231031", "29_3_20231107", and "31_20231107"
 images_with_metadata
-#> Simple feature collection with 11833 features and 102 fields (with 1208 geometries empty)
+#> Simple feature collection with 11833 features and 107 fields (with 1208 geometries empty)
 #> Geometry type: POINT
 #> Dimension:     XY
-#> Bounding box:  xmin: -124.3165 ymin: 48.17382 xmax: -123.5766 ymax: 48.23407
+#> Bounding box:  xmin: -131.3494 ymin: 46.49165 xmax: -130.6299 ymax: 46.53455
 #> Geodetic CRS:  WGS 84
-#> # A tibble: 11,833 × 97
+#> # A tibble: 11,833 × 102
 #>    root_folder deployment_label date_time           episode species
-#>    <chr>       <chr>            <dttm>              <chr>   <chr>  
-#>  1 100RECNX    19_1_20230605    2022-11-10 15:15:53 1:1|5   <NA>   
-#>  2 100RECNX    19_1_20230605    2022-11-10 15:15:58 1:2|5   <NA>   
-#>  3 100RECNX    19_1_20230605    2022-11-10 15:16:25 1:3|5   <NA>   
-#>  4 100RECNX    19_1_20230605    2022-11-10 15:16:27 1:4|5   <NA>   
-#>  5 100RECNX    19_1_20230605    2022-11-10 15:16:31 1:5|5   <NA>   
-#>  6 100RECNX    19_1_20230605    2022-11-11 12:00:00 2:1|1   <NA>   
-#>  7 100RECNX    19_1_20230605    2022-11-12 12:00:00 3:1|1   <NA>   
-#>  8 100RECNX    19_1_20230605    2022-11-13 12:00:00 4:1|1   <NA>   
-#>  9 100RECNX    19_1_20230605    2022-11-14 12:00:00 5:1|1   <NA>   
-#> 10 100RECNX    19_1_20230605    2022-11-15 12:00:00 6:1|1   <NA>   
+#>    <chr>       <chr>            <dttm>              <chr>   <chr>
+#>  1 100RECNX    19_1_20230605    2022-11-10 15:15:53 1:1|5   <NA>
+#>  2 100RECNX    19_1_20230605    2022-11-10 15:15:58 1:2|5   <NA>
+#>  3 100RECNX    19_1_20230605    2022-11-10 15:16:25 1:3|5   <NA>
+#>  4 100RECNX    19_1_20230605    2022-11-10 15:16:27 1:4|5   <NA>
+#>  5 100RECNX    19_1_20230605    2022-11-10 15:16:31 1:5|5   <NA>
+#>  6 100RECNX    19_1_20230605    2022-11-11 12:00:00 2:1|1   <NA>
+#>  7 100RECNX    19_1_20230605    2022-11-12 12:00:00 3:1|1   <NA>
+#>  8 100RECNX    19_1_20230605    2022-11-13 12:00:00 4:1|1   <NA>
+#>  9 100RECNX    19_1_20230605    2022-11-14 12:00:00 5:1|1   <NA>
+#> 10 100RECNX    19_1_20230605    2022-11-15 12:00:00 6:1|1   <NA>
 #> # ℹ 11,823 more rows
-#> # ℹ 92 more variables: total_count_episode <int>, obj_count_image <int>,
+#> # ℹ 97 more variables: total_count_episode <int>, obj_count_image <int>,
 #> #   adult_male <int>, adult_female <int>, adult_unclassified_sex <int>,
 #> #   yearling_male <int>, yearling_female <int>,
 #> #   yearling_unclassified_sex <int>, young_of_year_unclassified_sex <int>,
@@ -510,6 +541,7 @@ Run the
 function:
 
 ``` r
+
 image_data_qa <- qa_image_data(image_data)
 dim(image_data_qa)
 #> [1] 24 49
@@ -522,56 +554,57 @@ fields, plus any `QA_` fields that have at least one `TRUE` value are
 returned:
 
 ``` r
+
 # Print the names of the columns, just to see what we're working with
 names(image_data_qa)
-#>  [1] "root_folder"                             
-#>  [2] "study_area_name"                         
-#>  [3] "sample_station_label"                    
-#>  [4] "deployment_label"                        
-#>  [5] "date_time"                               
-#>  [6] "episode_num"                             
-#>  [7] "episode"                                 
-#>  [8] "species"                                 
-#>  [9] "total_count_episode"                     
-#> [10] "obj_count_image"                         
-#> [11] "adult_male"                              
-#> [12] "adult_female"                            
-#> [13] "adult_unclassified_sex"                  
-#> [14] "yearling_male"                           
-#> [15] "yearling_female"                         
-#> [16] "yearling_unclassified_sex"               
-#> [17] "young_of_year_unclassified_sex"          
-#> [18] "juvenile_unclassified_sex"               
-#> [19] "male_unclassified_age"                   
-#> [20] "female_unclassified_age"                 
-#> [21] "unclassified_life_stage_and_sex"         
-#> [22] "antler_class"                            
-#> [23] "animal_identifiable"                     
-#> [24] "animal_tagged"                           
-#> [25] "behaviour_1"                             
-#> [26] "behaviour_2"                             
-#> [27] "behaviour_3"                             
-#> [28] "human_use_type"                          
-#> [29] "human_transport_mode"                    
-#> [30] "temperature"                             
-#> [31] "snow_depth"                              
-#> [32] "snow_index"                              
-#> [33] "snow_is_est"                             
-#> [34] "snow_depth_lower"                        
-#> [35] "snow_depth_upper"                        
-#> [36] "lens_obscured"                           
-#> [37] "starred"                                 
-#> [38] "needs_review"                            
-#> [39] "comment"                                 
-#> [40] "surveyor"                                
-#> [41] "trigger_mode"                            
-#> [42] "file"                                    
-#> [43] "relative_path"                           
-#> [44] "delete_flag"                             
+#>  [1] "root_folder"
+#>  [2] "study_area_name"
+#>  [3] "sample_station_label"
+#>  [4] "deployment_label"
+#>  [5] "date_time"
+#>  [6] "episode_num"
+#>  [7] "episode"
+#>  [8] "species"
+#>  [9] "total_count_episode"
+#> [10] "obj_count_image"
+#> [11] "adult_male"
+#> [12] "adult_female"
+#> [13] "adult_unclassified_sex"
+#> [14] "yearling_male"
+#> [15] "yearling_female"
+#> [16] "yearling_unclassified_sex"
+#> [17] "young_of_year_unclassified_sex"
+#> [18] "juvenile_unclassified_sex"
+#> [19] "male_unclassified_age"
+#> [20] "female_unclassified_age"
+#> [21] "unclassified_life_stage_and_sex"
+#> [22] "antler_class"
+#> [23] "animal_identifiable"
+#> [24] "animal_tagged"
+#> [25] "behaviour_1"
+#> [26] "behaviour_2"
+#> [27] "behaviour_3"
+#> [28] "human_use_type"
+#> [29] "human_transport_mode"
+#> [30] "temperature"
+#> [31] "snow_depth"
+#> [32] "snow_index"
+#> [33] "snow_is_est"
+#> [34] "snow_depth_lower"
+#> [35] "snow_depth_upper"
+#> [36] "lens_obscured"
+#> [37] "starred"
+#> [38] "needs_review"
+#> [39] "comment"
+#> [40] "surveyor"
+#> [41] "trigger_mode"
+#> [42] "file"
+#> [43] "relative_path"
+#> [44] "delete_flag"
 #> [45] "QA_species_UNMATCHED_total_count_episode"
 #> [46] "QA_total_count_episode_UNMATCHED_species"
-#> [47] "QA_sum_counts"                           
-#> [48] "QA_dup_episode"                          
+#> [47] "QA_sum_counts"
+#> [48] "QA_dup_episode"
 #> [49] "QA_snow_blank"
 ```
 
@@ -581,22 +614,23 @@ a dependency, so it will already be installed on your system, though it
 does need to be loaded.
 
 ``` r
+
 library(dplyr)
 
 select(image_data_qa, root_folder, file, starts_with("QA_"))
 #> # A tibble: 24 × 7
 #>    root_folder file  QA_species_UNMATCHED…¹ QA_total_count_episo…² QA_sum_counts
-#>    <chr>       <chr> <lgl>                  <lgl>                  <lgl>        
-#>  1 27_20230605 RCNX… TRUE                   FALSE                  TRUE         
-#>  2 100RECNX    RCNX… FALSE                  FALSE                  FALSE        
-#>  3 100RECNX    RCNX… FALSE                  FALSE                  FALSE        
-#>  4 21_2_20230… RCNX… FALSE                  FALSE                  TRUE         
-#>  5 100RECNX    RCNX… FALSE                  FALSE                  FALSE        
-#>  6 100RECNX    RCNX… FALSE                  FALSE                  FALSE        
-#>  7 100RECNX    RCNX… FALSE                  FALSE                  FALSE        
-#>  8 29_2_20230… IMG_… FALSE                  FALSE                  TRUE         
-#>  9 100RECNX    IMG_… FALSE                  FALSE                  TRUE         
-#> 10 102RECNX    RCNX… FALSE                  FALSE                  FALSE        
+#>    <chr>       <chr> <lgl>                  <lgl>                  <lgl>
+#>  1 27_20230605 RCNX… TRUE                   FALSE                  TRUE
+#>  2 100RECNX    RCNX… FALSE                  FALSE                  FALSE
+#>  3 100RECNX    RCNX… FALSE                  FALSE                  FALSE
+#>  4 21_2_20230… RCNX… FALSE                  FALSE                  TRUE
+#>  5 100RECNX    RCNX… FALSE                  FALSE                  FALSE
+#>  6 100RECNX    RCNX… FALSE                  FALSE                  FALSE
+#>  7 100RECNX    RCNX… FALSE                  FALSE                  FALSE
+#>  8 29_2_20230… IMG_… FALSE                  FALSE                  TRUE
+#>  9 100RECNX    IMG_… FALSE                  FALSE                  TRUE
+#> 10 102RECNX    RCNX… FALSE                  FALSE                  FALSE
 #> # ℹ 14 more rows
 #> # ℹ abbreviated names: ¹​QA_species_UNMATCHED_total_count_episode,
 #> #   ²​QA_total_count_episode_UNMATCHED_species
@@ -619,12 +653,14 @@ where we don’t know the end time because a camera was stolen, bumped,
 ran out of batteries etc.). You can make static or interactive plots:
 
 ``` r
+
 plot_deployments(deployments, date_breaks = "2 months")
 ```
 
 ![](reference/figures/README-plot-deployments-1.png)
 
 ``` r
+
 # plot_deployments(deployments, interactive = TRUE, date_breaks = "2 months")
 ```
 
@@ -635,12 +671,14 @@ We can plot the recorded snow depths across deployments using the
 function with our image data:
 
 ``` r
+
 plot_snow(image_data, date_breaks = "2 months")
 ```
 
 ![](reference/figures/README-plot-snow-1.png)
 
 ``` r
+
 # plot_snow(image_data, date_breaks = "2 months", interactive = TRUE)
 ```
 
@@ -653,12 +691,14 @@ in deployment labels (as the below indicates), or any number of data
 entry errors.
 
 ``` r
+
 plot_deployment_detections(deployments, image_data, date_breaks = "2 months")
 ```
 
 ![](reference/figures/README-plot-detections-1.png)
 
 ``` r
+
 # plot_deployment_detections(deployments, image_data, interactive = TRUE, date_breaks = "2 months")
 ```
 
@@ -667,12 +707,14 @@ plot_deployment_detections(deployments, image_data, date_breaks = "2 months")
 We can plot the patterns of daily detections by species:
 
 ``` r
+
 plot_diel_activity(image_data)
 ```
 
 ![](reference/figures/README-plot-diel-1.png)
 
 ``` r
+
 # plot_diel_activity(image_data, interactive = TRUE)
 ```
 
@@ -691,39 +733,39 @@ function. This function will:
   photo date - number of days with lens obscured)
 
 ``` r
+
 make_sample_sessions(image_data)
 ```
 
-``` R
-#> # A tibble: 17 × 13
-#>    deployment_label sample_start_date sample_end_date n_photos n_photos_spp_id
-#>    <chr>            <date>            <date>             <int>           <int>
-#>  1 19_1_20230605    2022-11-10        2023-06-05           285              11
-#>  2 19_2_20230605    2022-11-15        2023-06-05           411              26
-#>  3 20_20230605      2022-11-10        2023-06-05          1857             101
-#>  4 21_1_20230605    2022-11-10        2023-06-05           959              78
-#>  5 21_2_20230605    2022-11-18        2023-06-05           569              23
-#>  6 24_20230708      2022-11-18        2023-07-08           521              18
-#>  7 25_20230710      2022-11-18        2023-07-10          3554              24
-#>  8 26_20230710      2022-11-07        2023-07-10           621              50
-#>  9 27_20230605      2022-11-07        2023-06-05           259               7
-#> 10 28_20230605      2022-11-15        2023-06-05           566              14
-#> 11 29_1_20230605    2022-11-07        2023-06-05           390              10
-#> 12 2022-11-10       2022-11-07        2022-11-10            52               5
-#> 13 29_2_20230605    2022-11-10        2023-06-05           530              34
-#> 14 29_3_20230605    2022-11-18        2023-06-05           419              15
-#> 15 2023-01-10       2022-11-15        2023-01-10           197               8
-#> 16 31_20230605      2023-01-25        2023-06-05           382              15
-#> 17 35_20230708      2022-11-18        2023-07-08           261               3
-#> # ℹ 8 more variables: n_species <int>, n_individuals <int>,
-#> #   n_motion_photos <int>, n_motion_photos_lens_obscured <int>,
-#> #   n_tl_photos <int>, n_tl_photos_lens_obscured <int>, sample_gaps <lgl>,
-#> #   trap_days <int>
-```
+    #> # A tibble: 17 × 13
+    #>    deployment_label sample_start_date sample_end_date n_photos n_photos_spp_id
+    #>    <chr>            <date>            <date>             <int>           <int>
+    #>  1 19_1_20230605    2022-11-10        2023-06-05           285              11
+    #>  2 19_2_20230605    2022-11-15        2023-06-05           411              26
+    #>  3 20_20230605      2022-11-10        2023-06-05          1857             101
+    #>  4 21_1_20230605    2022-11-10        2023-06-05           959              78
+    #>  5 21_2_20230605    2022-11-18        2023-06-05           569              23
+    #>  6 24_20230708      2022-11-18        2023-07-08           521              18
+    #>  7 25_20230710      2022-11-18        2023-07-10          3554              24
+    #>  8 26_20230710      2022-11-07        2023-07-10           621              50
+    #>  9 27_20230605      2022-11-07        2023-06-05           259               7
+    #> 10 28_20230605      2022-11-15        2023-06-05           566              14
+    #> 11 29_1_20230605    2022-11-07        2023-06-05           390              10
+    #> 12 2022-11-10       2022-11-07        2022-11-10            52               5
+    #> 13 29_2_20230605    2022-11-10        2023-06-05           530              34
+    #> 14 29_3_20230605    2022-11-18        2023-06-05           419              15
+    #> 15 2023-01-10       2022-11-15        2023-01-10           197               8
+    #> 16 31_20230605      2023-01-25        2023-06-05           382              15
+    #> 17 35_20230708      2022-11-18        2023-07-08           261               3
+    #> # ℹ 8 more variables: n_species <int>, n_individuals <int>,
+    #> #   n_motion_photos <int>, n_motion_photos_lens_obscured <int>,
+    #> #   n_tl_photos <int>, n_tl_photos_lens_obscured <int>, sample_gaps <lgl>,
+    #> #   trap_days <int>
 
 You can set custom start and end dates for your sample session as well:
 
 ``` r
+
 make_sample_sessions(
   image_data,
   sample_start_date = "2022-12-01",
@@ -731,31 +773,29 @@ make_sample_sessions(
 )
 ```
 
-``` R
-#> # A tibble: 16 × 13
-#>    deployment_label sample_start_date sample_end_date n_photos n_photos_spp_id
-#>    <chr>            <date>            <date>             <int>           <int>
-#>  1 19_1_20230605    2022-12-01        2023-04-30           191               6
-#>  2 19_2_20230605    2022-12-01        2023-04-30           290              16
-#>  3 20_20230605      2022-12-01        2023-04-30           662              31
-#>  4 21_1_20230605    2022-12-01        2023-04-30           684              62
-#>  5 21_2_20230605    2022-12-01        2023-04-30           450              15
-#>  6 24_20230708      2022-12-01        2023-04-30           166               3
-#>  7 25_20230710      2022-12-01        2023-04-30           165               0
-#>  8 26_20230710      2022-12-01        2023-04-30           163               1
-#>  9 27_20230605      2022-12-01        2023-04-30           152               1
-#> 10 28_20230605      2022-12-01        2023-04-30           162               3
-#> 11 29_1_20230605    2022-12-01        2023-04-30           241               5
-#> 12 29_2_20230605    2022-12-01        2023-04-30           415              18
-#> 13 29_3_20230605    2022-12-01        2023-04-30           226               5
-#> 14 2023-01-10       2022-12-01        2023-01-10            95               4
-#> 15 31_20230605      2023-01-25        2023-04-30           311               8
-#> 16 35_20230708      2022-12-01        2023-04-30           152               0
-#> # ℹ 8 more variables: n_species <int>, n_individuals <int>,
-#> #   n_motion_photos <int>, n_motion_photos_lens_obscured <int>,
-#> #   n_tl_photos <int>, n_tl_photos_lens_obscured <int>, sample_gaps <lgl>,
-#> #   trap_days <int>
-```
+    #> # A tibble: 16 × 13
+    #>    deployment_label sample_start_date sample_end_date n_photos n_photos_spp_id
+    #>    <chr>            <date>            <date>             <int>           <int>
+    #>  1 19_1_20230605    2022-12-01        2023-04-30           191               6
+    #>  2 19_2_20230605    2022-12-01        2023-04-30           290              16
+    #>  3 20_20230605      2022-12-01        2023-04-30           662              31
+    #>  4 21_1_20230605    2022-12-01        2023-04-30           684              62
+    #>  5 21_2_20230605    2022-12-01        2023-04-30           450              15
+    #>  6 24_20230708      2022-12-01        2023-04-30           166               3
+    #>  7 25_20230710      2022-12-01        2023-04-30           165               0
+    #>  8 26_20230710      2022-12-01        2023-04-30           163               1
+    #>  9 27_20230605      2022-12-01        2023-04-30           152               1
+    #> 10 28_20230605      2022-12-01        2023-04-30           162               3
+    #> 11 29_1_20230605    2022-12-01        2023-04-30           241               5
+    #> 12 29_2_20230605    2022-12-01        2023-04-30           415              18
+    #> 13 29_3_20230605    2022-12-01        2023-04-30           226               5
+    #> 14 2023-01-10       2022-12-01        2023-01-10            95               4
+    #> 15 31_20230605      2023-01-25        2023-04-30           311               8
+    #> 16 35_20230708      2022-12-01        2023-04-30           152               0
+    #> # ℹ 8 more variables: n_species <int>, n_individuals <int>,
+    #> #   n_motion_photos <int>, n_motion_photos_lens_obscured <int>,
+    #> #   n_tl_photos <int>, n_tl_photos_lens_obscured <int>, sample_gaps <lgl>,
+    #> #   trap_days <int>
 
 ### Analysis data
 
@@ -767,19 +807,20 @@ By default, it calculates RAI per species using the sample start and end
 dates in the data for each deployment:
 
 ``` r
+
 sample_rai(image_data)
 #> # A tibble: 53 × 8
-#>    deployment_label sample_start_date sample_end_date trap_days species      
-#>    <chr>            <date>            <date>              <int> <chr>        
-#>  1 19_1_20230605    2022-11-10        2023-06-05            207 Black Bear   
-#>  2 19_1_20230605    2022-11-10        2023-06-05            207 Cougar       
+#>    deployment_label sample_start_date sample_end_date trap_days species
+#>    <chr>            <date>            <date>              <int> <chr>
+#>  1 19_1_20230605    2022-11-10        2023-06-05            207 Black Bear
+#>  2 19_1_20230605    2022-11-10        2023-06-05            207 Cougar
 #>  3 19_1_20230605    2022-11-10        2023-06-05            207 Roosevelt Elk
-#>  4 19_2_20230605    2022-11-15        2023-06-05            201 Black Bear   
-#>  5 19_2_20230605    2022-11-15        2023-06-05            201 Mule Deer    
+#>  4 19_2_20230605    2022-11-15        2023-06-05            201 Black Bear
+#>  5 19_2_20230605    2022-11-15        2023-06-05            201 Mule Deer
 #>  6 19_2_20230605    2022-11-15        2023-06-05            201 Roosevelt Elk
-#>  7 2022-11-10       2022-11-07        2022-11-10              3 Mule Deer    
+#>  7 2022-11-10       2022-11-07        2022-11-10              3 Mule Deer
 #>  8 2022-11-10       2022-11-07        2022-11-10              3 Roosevelt Elk
-#>  9 2023-01-10       2022-11-15        2023-01-10             56 Cougar       
+#>  9 2023-01-10       2022-11-15        2023-01-10             56 Cougar
 #> 10 2023-01-10       2022-11-15        2023-01-10             56 Roosevelt Elk
 #> # ℹ 43 more rows
 #> # ℹ 3 more variables: n_detections <int>, total_count <int>, rai <dbl>
@@ -791,6 +832,7 @@ similar to
 set custom session start and end dates:
 
 ``` r
+
 sample_rai(
   image_data,
   species = "Roosevelt Elk",
@@ -799,8 +841,8 @@ sample_rai(
   sample_end_date = "2023-04-30"
 )
 #> # A tibble: 2 × 8
-#>   deployment_label sample_start_date sample_end_date trap_days species      
-#>   <chr>            <date>            <date>              <int> <chr>        
+#>   deployment_label sample_start_date sample_end_date trap_days species
+#>   <chr>            <date>            <date>              <int> <chr>
 #> 1 19_2_20230605    2022-12-01        2023-04-30            151 Roosevelt Elk
 #> 2 29_1_20230605    2022-12-01        2023-04-30            148 Roosevelt Elk
 #> # ℹ 3 more variables: n_detections <int>, total_count <int>, rai <dbl>
@@ -810,6 +852,7 @@ You can also calculate RAI across all deployments by setting
 `by_deployment = FALSE`:
 
 ``` r
+
 sample_rai(
   image_data,
   species = "Roosevelt Elk",
@@ -827,6 +870,7 @@ sample_rai(
 We can compare total count and RAI across species:
 
 ``` r
+
 spp_comp <- sample_rai(
   image_data,
   by_deployment = FALSE,
@@ -852,6 +896,7 @@ Using the [ggplot2](https://ggplot2.tidyverse.org/) package, we can plot
 this:
 
 ``` r
+
 library(ggplot2)
 
 ggplot(spp_comp, aes(x = rai, y = species)) +
@@ -871,6 +916,7 @@ ggplot(spp_comp, aes(x = rai, y = species)) +
 We can group by deployment to compare across deployments:
 
 ``` r
+
 spp_comp_by_dep <- sample_rai(
   image_data,
   by_deployment = TRUE,
@@ -903,20 +949,21 @@ or aggregate by week, month, or year. By default, it calculates daily
 metrics, aggregating across deployments.
 
 ``` r
+
 rai_by_time(image_data)
 #> # A tibble: 2,205 × 9
 #>    species          study_area_name date       max_snow_index mean_temperature
 #>    <chr>            <chr>           <date>              <dbl>            <dbl>
-#>  1 Avian (comments) Test Project    2022-11-07              2             6   
+#>  1 Avian (comments) Test Project    2022-11-07              2             6
 #>  2 Avian (comments) Test Project    2022-11-08              2            -1.75
 #>  3 Avian (comments) Test Project    2022-11-09              2            -3.25
-#>  4 Avian (comments) Test Project    2022-11-10              2             1.2 
-#>  5 Avian (comments) Test Project    2022-11-11              2             1   
+#>  4 Avian (comments) Test Project    2022-11-10              2             1.2
+#>  5 Avian (comments) Test Project    2022-11-11              2             1
 #>  6 Avian (comments) Test Project    2022-11-12              2             1.57
 #>  7 Avian (comments) Test Project    2022-11-13              2             2.57
 #>  8 Avian (comments) Test Project    2022-11-14              2             1.71
-#>  9 Avian (comments) Test Project    2022-11-15              2             0.5 
-#> 10 Avian (comments) Test Project    2022-11-16              2            -1   
+#>  9 Avian (comments) Test Project    2022-11-15              2             0.5
+#> 10 Avian (comments) Test Project    2022-11-16              2            -1
 #> # ℹ 2,195 more rows
 #> # ℹ 4 more variables: n_detections <int>, total_count <int>, trap_days <int>,
 #> #   rai <dbl>
@@ -926,6 +973,7 @@ We can select a single species, and calculate daily rolling values. The
 default window size is 7, but it can be changed with the `k` parameter.
 
 ``` r
+
 elk_roll_avg <- rai_by_time(
   image_data,
   by = "date",
@@ -936,16 +984,16 @@ elk_roll_avg
 #> # A tibble: 245 × 15
 #>    species       study_area_name date       max_snow_index mean_temperature
 #>    <chr>         <chr>           <date>              <dbl>            <dbl>
-#>  1 Roosevelt Elk Test Project    2022-11-07              2             6   
+#>  1 Roosevelt Elk Test Project    2022-11-07              2             6
 #>  2 Roosevelt Elk Test Project    2022-11-08              2            -1.75
 #>  3 Roosevelt Elk Test Project    2022-11-09              2            -3.25
-#>  4 Roosevelt Elk Test Project    2022-11-10              2             1.2 
-#>  5 Roosevelt Elk Test Project    2022-11-11              2             1   
+#>  4 Roosevelt Elk Test Project    2022-11-10              2             1.2
+#>  5 Roosevelt Elk Test Project    2022-11-11              2             1
 #>  6 Roosevelt Elk Test Project    2022-11-12              2             1.57
 #>  7 Roosevelt Elk Test Project    2022-11-13              2             2.57
 #>  8 Roosevelt Elk Test Project    2022-11-14              2             1.71
-#>  9 Roosevelt Elk Test Project    2022-11-15              2             0.5 
-#> 10 Roosevelt Elk Test Project    2022-11-16              2            -1   
+#>  9 Roosevelt Elk Test Project    2022-11-15              2             0.5
+#> 10 Roosevelt Elk Test Project    2022-11-16              2            -1
 #> # ℹ 235 more rows
 #> # ℹ 10 more variables: n_detections <int>, total_count <int>, trap_days <int>,
 #> #   rai <dbl>, roll_mean_max_snow <dbl>, roll_mean_temp <dbl>,
@@ -971,6 +1019,7 @@ temperature data, we can plot these, and then compare RAI to these
 environment variables:
 
 ``` r
+
 ggplot(elk_roll_avg, aes(x = date, y = roll_mean_max_snow)) +
   geom_line(colour = "darkblue") +
   theme_classic() +
@@ -990,6 +1039,7 @@ We can change the way snow measurements are aggregated across sites when
 any aggregation function, like `mean`:
 
 ``` r
+
 elk_roll_avg <- rai_by_time(
   image_data,
   by = "date",
@@ -1015,6 +1065,7 @@ ggplot(elk_roll_avg, aes(x = date, y = roll_mean_mean_snow)) +
 And we can compare Elk activity to snow levels:
 
 ``` r
+
 ggplot(
   elk_roll_avg,
   aes(x = roll_mean_mean_snow, y = roll_rai, colour = mean_temperature)
@@ -1037,6 +1088,7 @@ ggplot(
 And temperature:
 
 ``` r
+
 ggplot(elk_roll_avg, aes(x = roll_mean_temp, y = roll_rai)) +
   geom_point() +
   theme_classic() +
@@ -1057,6 +1109,7 @@ for daily counts (`by = "date"`) when `by_deployment = TRUE`, the
 we can just compare raw counts:
 
 ``` r
+
 elk_rai_by_dep <- rai_by_time(
   image_data,
   by = "date",
@@ -1080,6 +1133,7 @@ If we want to compare the RAI of two species, we can specify them in the
 visually very busy).
 
 ``` r
+
 all_spp_roll_avg <- rai_by_time(
   image_data,
   by = "date",
@@ -1106,6 +1160,7 @@ Here we use it to compare the total monthly activity by all species
 among all deployments:
 
 ``` r
+
 total_rai_by_month <- rai_by_time(
   image_data,
   by = "month",
@@ -1137,6 +1192,7 @@ required fields. This will fill in all of the tabs except for the
 Project Info sheet which you must fill in manually.
 
 ``` r
+
 fill_spi_template(
   sample_stations,
   camera_info,
@@ -1158,6 +1214,7 @@ syntactically valid name it can be provided as-is, but if it has spaces
 in it it must be wrapped in backticks or quotes.
 
 ``` r
+
 write_to_spi_sheet(
   sample_stations,
   file = "~/Desktop/SPI_output.xlsx",
@@ -1179,6 +1236,7 @@ to the file another time with
 [`write_to_spi_sheet()`](https://bcgov.github.io/bccamtrap/reference/write_to_spi_sheet.md).
 
 ``` r
+
 sample_station_info <- read_sample_station_csv("path-to-sample-stations.csv")
 deployments <- read_deployments_csv("path-to-deployments.csv")
 
@@ -1190,6 +1248,254 @@ fill_spi_template_ff(
 )
 ```
 
+### Elk migration and wallow cameras
+
+The elk migration and wallow projects use their own Timelapse templates
+(Elk Migration and Elk Wallows) and record stations and deployments in
+the new field data app. The workflow for both is:
+
+1.  Read the Timelapse CSV files and check them.
+2.  Work out when each camera was recording, from its daily time lapse
+    photos.
+3.  Read the camera station and deployment tables from the field data
+    app.
+4.  Combine the deployment information with the image data.
+5.  Collapse the motion-detection photos or videos into episodes.
+
+Read the CSV files exactly as they are exported from Timelapse. Don’t
+collapse them into episodes first: collapsing removes the time lapse
+photos, which are needed to work out when each camera was recording.
+
+The examples below use files from one migration camera and one wallow
+camera. Set the paths to your own files:
+
+``` r
+
+migration_path <- "path/to/migration-csvs/"
+wallow_path <- "path/to/wallow-csvs/"
+stations_path <- "path/to/cam-station-table.csv"
+deployments_path <- "path/to/deployment-table.csv"
+```
+
+#### 1. Read and check the image data
+
+[`read_image_data()`](https://bcgov.github.io/bccamtrap/reference/read_image_data.md)
+needs to know which Timelapse template was used. If the template name is
+in the file names (for example
+`Station-A_Template_Elk_Migration_v1.csv`) it is found automatically.
+Otherwise, give the path to the template; both elk templates are
+included in the package:
+
+``` r
+
+migration_data <- read_image_data(
+  migration_path,
+  template = system.file(
+    "extdata/timelapse-templates/TimelapseTemplate_Elk_Migration_v1.tdb",
+    package = "bccamtrap"
+  )
+)
+
+migration_qa <- qa_image_data(
+  migration_data,
+  check_snow = FALSE,
+  exclude_human_use = FALSE
+)
+```
+
+For wallow cameras, use `TimelapseTemplate_Elk_Wallows_v1.tdb`.
+
+#### 2. When was each camera recording?
+
+The field form records when someone visited a camera, which can be well
+before it started recording or after it stopped (for example, a dead
+battery, or snow over the lens). Instead,
+[`make_deployment_dates()`](https://bcgov.github.io/bccamtrap/reference/make_deployment_dates.md)
+uses each camera’s daily time lapse photos, ignoring any where “Lens
+Obscured” is checked:
+
+``` r
+
+migration_dates <- make_deployment_dates(migration_data)
+
+migration_dates |>
+  select(deployment_label, deployment_start, deployment_end, n_days_active)
+#> # A tibble: 1 × 4
+#>   deployment_label deployment_start    deployment_end      n_days_active
+#>   <chr>            <dttm>              <dttm>                      <int>
+#> 1 Kay-A_20240506   2024-05-07 12:00:00 2024-05-10 12:00:00             4
+```
+
+Each deployment starts on its first time lapse photo with a clear lens
+and ends on its last one. Days in the middle of a deployment when the
+lens was covered don’t shorten it, but they are left out of
+`n_days_active`, the number of days with at least one clear-lens time
+lapse photo. There is a warning if a time lapse photo has no “Lens
+Obscured” value (it is treated as clear), or if a deployment has no
+clear-lens time lapse photos (its dates are left blank).
+
+There’s no need to run this before the next steps, as merging and
+collapsing do it themselves, but it is a good way to check the dates.
+
+#### 3. Read the field data app tables
+
+The deployment table from the field data app doesn’t include station
+coordinates, so read the camera station table first and pass it to
+`cam_station`:
+
+``` r
+
+stations <- read_sample_station_csv(stations_path)
+
+deployments <- read_deployments_csv(
+  deployments_path,
+  cam_station = stations
+)
+```
+
+#### 4. Combine deployments and images
+
+``` r
+
+migration_merged <- merge_deployments_images(deployments, migration_data)
+```
+
+This warns about deployments found in only one of the two inputs, and
+about images taken outside the field visit dates. The deployment start
+and end dates then come from the time lapse photos, as in step 2, and
+the field form dates are kept in `field_deployment_start` and
+`field_deployment_end`:
+
+``` r
+
+migration_merged |>
+  sf::st_drop_geometry() |>
+  distinct(
+    deployment_label,
+    deployment_start,
+    deployment_end,
+    field_deployment_start,
+    field_deployment_end
+  ) |>
+  as.data.frame()
+#>   deployment_label    deployment_start      deployment_end
+#> 1   Kay-A_20240506 2024-05-07 12:00:00 2024-05-10 12:00:00
+#>   field_deployment_start field_deployment_end
+#> 1    2024-05-06 21:39:49  2024-10-28 19:02:15
+```
+
+#### 5. Collapse into episodes
+
+For migration cameras,
+[`collapse_migration_episodes()`](https://bcgov.github.io/bccamtrap/reference/collapse_migration_episodes.md)
+needs to know which direction of travel is upstream at each station, as
+seen by its camera: `"L to R"`, `"R to L"`, `"T to B"` or `"B to T"`. If
+more than one direction counts as upstream at a station, give it one row
+for each, like “Lake-A” here:
+
+``` r
+
+migration_map <- data.frame(
+  sample_station_label = c("Kay-A", "Lake-A", "Lake-A"),
+  upstream = c("R to L", "R to L", "T to B")
+)
+
+migration_episodes <- collapse_migration_episodes(
+  migration_merged,
+  migration_map = migration_map
+)
+
+migration_episodes |>
+  sf::st_drop_geometry() |>
+  select(
+    deployment_label,
+    episode_num,
+    species,
+    first_date_time,
+    total_count,
+    migration_direction
+  )
+#> # A tibble: 4 × 6
+#>   deployment_label episode_num species       first_date_time     total_count
+#>   <chr>            <chr>       <chr>         <dttm>                    <int>
+#> 1 Kay-A_20240506   2           Roosevelt Elk 2024-05-07 05:12:03           1
+#> 2 Kay-A_20240506   3           Roosevelt Elk 2024-05-07 17:04:50           1
+#> 3 Kay-A_20240506   4           Roosevelt Elk 2024-05-10 14:12:12           1
+#> 4 Kay-A_20240506   5           Roosevelt Elk 2024-05-10 17:06:15           2
+#> # ℹ 1 more variable: migration_direction <chr>
+```
+
+The result has one row per deployment, episode and species, with the
+number of animals in each age and sex class, antler classes, and
+`migration_direction` (`"upstream"` or `"downstream"`). There is an
+error if a station has opposite directions both marked as upstream, and
+a warning for stations in the data that are missing from `migration_map`
+(their episodes have no direction).
+
+For wallow cameras, use
+[`collapse_wallow_episodes()`](https://bcgov.github.io/bccamtrap/reference/collapse_wallow_episodes.md).
+Both collapse functions also work on image data that hasn’t been
+combined with the field data app tables, as in this wallow example: the
+deployment dates are still worked out from the time lapse photos, but
+there is no station or camera information.
+
+``` r
+
+wallow_data <- read_image_data(
+  wallow_path,
+  template = system.file(
+    "extdata/timelapse-templates/TimelapseTemplate_Elk_Wallows_v1.tdb",
+    package = "bccamtrap"
+  )
+)
+
+wallow_episodes <- collapse_wallow_episodes(wallow_data)
+
+wallow_episodes |>
+  select(deployment_label, episode_num, species, total_count)
+#> # A tibble: 72 × 4
+#>    deployment_label episode_num species       total_count
+#>    <chr>            <chr>       <chr>               <int>
+#>  1 W0034_20250512   4           Mule Deer               1
+#>  2 W0034_20250512   5           Mule Deer               1
+#>  3 W0034_20250512   8           Black Bear              1
+#>  4 W0034_20250512   10          Mule Deer               1
+#>  5 W0034_20250512   12          Mule Deer               2
+#>  6 W0034_20250512   13          Mule Deer               1
+#>  7 W0034_20250512   14          Mule Deer               2
+#>  8 W0034_20250512   16          Roosevelt Elk           2
+#>  9 W0034_20250512   17          Mule Deer               1
+#> 10 W0034_20250512   18          Roosevelt Elk           1
+#> # ℹ 62 more rows
+```
+
+Instead of a direction, there is a true/false column for each wallow
+behaviour (`wallow_*`) and social behaviour (`social_*`) recorded in the
+data, showing whether it was seen in that episode:
+
+``` r
+
+wallow_episodes |>
+  select(starts_with(c("wallow_", "social_"))) |>
+  names()
+#>  [1] "wallow_smelling_nose_to_wallow"
+#>  [2] "wallow_pawing_wallow"
+#>  [3] "wallow_urinating_on_wallow"
+#>  [4] "wallow_trampling_bucking_wallow"
+#>  [5] "wallow_thrashing_wallow_antlers"
+#>  [6] "wallow_wallowing_with_body"
+#>  [7] "wallow_beds_on_wallow"
+#>  [8] "social_aggression_bite_kick_chase"
+#>  [9] "social_smelling_with_tongue_or_mouth"
+#> [10] "social_vocals_unknown_sex"
+#> [11] "social_other_social_behaviour"
+#> [12] "social_vocals_bull"
+#> [13] "social_sparring"
+```
+
+The relative activity index (RAI) functions above don’t work with
+collapsed episodes yet.
+
 ### bccamtrapp() Shiny App
 
 The package contains a Shiny App for interactive use of most of the
@@ -1198,6 +1504,7 @@ package’s functionality.
 Run the app with:
 
 ``` r
+
 library(bccamtrap)
 bccamtrapp()
 ```
@@ -1231,6 +1538,7 @@ change the `max_upload_size_mb` parameter of
 to a value greater than the default of 50:
 
 ``` r
+
 bccamtrapp(max_upload_size_mb = 100)
 ```
 
@@ -1257,16 +1565,14 @@ participating in this project you agree to abide by its terms.
 
 ### License
 
-``` R
-Copyright 2024 Province of British Columbia
+    Copyright 2024 Province of British Columbia
 
-Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+    Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
 
-http://www.apache.org/licenses/LICENSE-2.0
+    http://www.apache.org/licenses/LICENSE-2.0
 
-Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and limitations under the License.
-```
+    Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and limitations under the License.

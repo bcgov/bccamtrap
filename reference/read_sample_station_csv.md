@@ -1,6 +1,8 @@
 # Read csv output from sample station field form
 
-Read csv output from sample station field form
+Reads a sample station CSV from either the legacy SPI field form or the
+newer field data management app table format. The format is detected
+automatically from the file header.
 
 ## Usage
 
@@ -12,13 +14,14 @@ read_sample_station_csv(path, wlrs_project_name = NULL, as_sf = TRUE)
 
 - path:
 
-  path to the csv file exported from the field form
+  path to the csv file
 
 - wlrs_project_name:
 
   If you want to subset to a particular project or projects, supply the
-  WLRS Project Names(s) as a character vector. If `NULL` (the default),
-  reads all rows in the csv.
+  WLRS Project Name(s) as a character vector. Only applicable to the
+  legacy field form format. If `NULL` (the default), reads all rows in
+  the csv.
 
 - as_sf:
 

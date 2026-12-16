@@ -9,7 +9,8 @@ merge_deployments_images(
   deployments,
   image_data,
   drop_unjoined = FALSE,
-  as_sf = TRUE
+  as_sf = TRUE,
+  deployment_dates = c("images", "field")
 )
 ```
 
@@ -38,6 +39,25 @@ merge_deployments_images(
   should the data be returned as an `sf` object of the station
   locations? Default `TRUE`
 
+- deployment_dates:
+
+  Source of `deployment_start` and `deployment_end`: `"images"` (the
+  default) calculates them from unobscured time lapse photos with
+  [`make_deployment_dates()`](https://bcgov.github.io/bccamtrap/reference/make_deployment_dates.md);
+  `"field"` keeps the dates from `deployments`.
+
 ## Value
 
 `data.frame` of class `image_data`, with `deployment` columns attached
+
+## Details
+
+By default, `deployment_start` and `deployment_end` are replaced with
+dates calculated from the image data by
+[`make_deployment_dates()`](https://bcgov.github.io/bccamtrap/reference/make_deployment_dates.md):
+the first and last "Time Lapse" photos where the lens was not obscured.
+The dates from the deployments field form are kept in
+`field_deployment_start` and `field_deployment_end`, and
+`deployment_duration_days` and `deployment_duration_valid` are
+recalculated from the image-based dates. The number of days with at
+least one unobscured time lapse photo is added in `n_days_active`.

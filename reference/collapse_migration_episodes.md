@@ -25,8 +25,20 @@ collapse_migration_episodes(df, migration_map)
 
   - `upstream`
 
+  A station can have more than one upstream direction: give it one row
+  per direction (e.g., `"R to L"` and `"T to B"`). An episode is
+  `"upstream"` if it enters from the start of any of these directions,
+  `"downstream"` if it enters from the opposite side, and `NA`
+  otherwise. Station labels and directions are matched
+  case-insensitively.
+
 ## Value
 
 a data frame with motion detection events collapsed into 1 row per
 episode, and summary information about each episode (e.g. duration,
-number of triggers, total count, direction of travel, ...).
+number of triggers, total count, direction of travel, ...). Deployment
+dates are included: if `df` was created with
+[`merge_deployments_images()`](https://bcgov.github.io/bccamtrap/reference/merge_deployments_images.md),
+they are carried through from there; otherwise they are calculated from
+the time lapse photos in `df` with
+[`make_deployment_dates()`](https://bcgov.github.io/bccamtrap/reference/make_deployment_dates.md).
