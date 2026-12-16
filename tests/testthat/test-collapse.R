@@ -8,7 +8,7 @@ migration_imgs <- read_image_data(migration_path, template = migration_template)
 
 migration_map <- data.frame(
   sample_station_label = "Kay-A",
-  upstream = "L to R"
+  upstream = "R to L"
 )
 
 test_that("collapse_wallow_episodes() basic output", {
@@ -95,7 +95,7 @@ test_that("make_travel_direction() checks migration_map", {
   )
   expect_snapshot(make_travel_direction(travel_episodes, map), error = TRUE)
 
-  map <- data.frame(sample_station_label = "Kay-A", upstream = "L to R")
+  map <- data.frame(sample_station_label = "Kay-A", upstream = "R to L")
   expect_snapshot(out <- make_travel_direction(travel_episodes, map))
   expect_equal(out$migration_direction, rep(NA_character_, 5))
 })
