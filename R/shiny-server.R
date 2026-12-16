@@ -23,6 +23,7 @@ server <- function(input, output, session) {
       spi_meta$sample_station_info <- read_sample_station_csv(
         input$ff_stations_input$datapath
       ) %>%
+        add_study_area_name() %>%
         qa_stations_spatial()
     }
   )
@@ -49,7 +50,7 @@ server <- function(input, output, session) {
         }
       )
       req(deployments)
-      spi_meta$deployments <- deployments
+      spi_meta$deployments <- add_study_area_name(deployments)
     }
   )
 

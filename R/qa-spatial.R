@@ -87,6 +87,9 @@ find_dist_outliers <- function(
   quant_thresh = 0.9,
   dist_thresh = NULL
 ) {
+  if (nrow(stations) < 2) {
+    return(rep(FALSE, nrow(stations)))
+  }
   dist <- distances(stations)
   # TODO: This may be better if look at distances between one station and the
   # next (i.e., minimum distance) rather than distances of all stations to a
