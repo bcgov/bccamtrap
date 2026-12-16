@@ -96,7 +96,7 @@ read_deployments_csv <- function(
     deployments <- readr::read_csv(path, col_types = spec, lazy = TRUE)
     spi_names <- invert(deployment_table_spec("spi_name"))
     deployments <- dplyr::select(deployments, dplyr::any_of(spi_names))
-    source <- "cam-station-table"
+    source <- "deployment-table"
   }
 
   if (!is.null(cam_station)) {

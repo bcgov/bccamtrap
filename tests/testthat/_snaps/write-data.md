@@ -1897,3 +1897,13 @@
       [29] Comments                          Add your new column here         
       <0 rows> (or 0-length row.names)
 
+# fill_spi_template_ff() requires field form or field data app tables
+
+    Code
+      fill_spi_template_ff(ss, dep, file = withr::local_tempfile(fileext = ".xlsm"))
+    Condition
+      Error in `fill_spi_template_ff()`:
+      ! `deployments` must be read from a field form or field data app CSV.
+      i Use `read_sample_station_csv()` and `read_deployments_csv()`.
+      i For data from an SPI workbook, use `fill_spi_template()`.
+

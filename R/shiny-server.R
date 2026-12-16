@@ -30,9 +30,26 @@ server <- function(input, output, session) {
   observeEvent(
     input$ff_deployments_input$datapath,
     {
-      spi_meta$deployments <- read_deployments_csv(
-        input$ff_deployments_input$datapath
+      ssi <- spi_meta$sample_station_info
+      deployments <- tryCatch(
+        read_deployments_csv(
+          input$ff_deployments_input$datapath,
+          cam_station = if (is_field_app_table(ssi)) ssi
+        ),
+        error = function(e) {
+          showNotification(
+            HTML(paste0(
+              "Reading deployments failed:<br/>",
+              "If this is a deployment table from the field data app, ",
+              "load the camera station table first."
+            )),
+            type = "error"
+          )
+          NULL
+        }
       )
+      req(deployments)
+      spi_meta$deployments <- deployments
     }
   )
 
@@ -499,7 +516,7 @@ server <- function(input, output, session) {
         )
         req(FALSE)
       }
-      if (inherits(spi_meta$sample_station_info, "field-form")) {
+      if (is_field_app_table(spi_meta$sample_station_info)) {
         if (!isTruthy(spi_meta$deployments)) {
           showNotification(
             HTML(
@@ -509,7 +526,7 @@ server <- function(input, output, session) {
           )
           req(FALSE)
         }
-        if (!inherits(spi_meta$deployments, "field-form")) {
+        if (!is_field_app_table(spi_meta$deployments)) {
           showNotification(
             HTML(
               "Download Failed:<br/>Deployments does not appear to be from a csv field form"
