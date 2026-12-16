@@ -12,7 +12,10 @@ collapse_wallow_episodes(df)
 \value{
 a data frame with wallow image data collapsed into 1 row per
 episode, and summary information about each episode (e.g. duration, number
-of triggers, total count, social and wallow behaviour, ...).
+of triggers, total count, social and wallow behaviour, ...). Deployment
+dates are included: if \code{df} was created with \code{\link[=merge_deployments_images]{merge_deployments_images()}},
+they are carried through from there; otherwise they are calculated from the
+time lapse photos in \code{df} with \code{\link[=make_deployment_dates]{make_deployment_dates()}}.
 }
 \description{
 Collapse Wallow Episodes

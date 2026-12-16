@@ -121,7 +121,11 @@ test_that("write_to_spi_sheet() works", {
   )
 
   deployments <- hide_names(make_deployments(test_meta_file2))
-  imgs <- merge_deployments_images(deployments, imgs)
+  imgs <- merge_deployments_images(
+    deployments,
+    imgs,
+    deployment_dates = "field"
+  )
 
   write_to_spi_sheet(
     imgs,
@@ -185,6 +189,67 @@ test_that("fill_spi_template_ff() works with project subsetting and no image dat
   )
   expect_snapshot(
     openxlsx2::read_xlsx(out_xls, sheet = "Sequence Image Data")
+  )
+})
+
+test_that("fill_spi_template_ff() works with field data app tables", {
+  ss <- read_sample_station_csv(cam_station_path)
+  dep <- read_deployments_csv(deployment_table_path, cam_station = ss)
+  imgs <- read_image_data(
+    migration_path,
+    template = system.file(
+      "extdata/timelapse-templates/TimelapseTemplate_Elk_Migration_v1.tdb",
+      package = "bccamtrap"
+    )
+  )
+  out_xls <- withr::local_tempfile(fileext = ".xlsm")
+
+  fill_spi_template_ff(
+    ss,
+    dep,
+    imgs,
+    wlrs_project_name = "Ungulate Migration",
+    file = out_xls
+  )
+
+  stations_out <- openxlsx2::read_xlsx(
+    out_xls,
+    sheet = "Sample Station Information"
+  )
+  expect_equal(stations_out$`Study Area Name`, ss$project_name)
+  expect_equal(stations_out$`Sample Station Label`, ss$sample_station_label)
+
+  cameras_out <- openxlsx2::read_xlsx(out_xls, sheet = "Camera Information")
+  expect_equal(cameras_out$`Study Area Name`, dep$project_name)
+  expect_equal(cameras_out$`Camera Label`, dep$camera_label)
+  expect_equal(
+    cameras_out$`Latitude Camera (DD)`,
+    dep$latitude_sample_station_dd
+  )
+
+  checks_out <- openxlsx2::read_xlsx(out_xls, sheet = "Camera Setup and Checks")
+  expect_equal(
+    checks_out$`Visit End Date`,
+    format(dep$deployment_end, "%d-%b-%Y")
+  )
+
+  images_out <- openxlsx2::read_xlsx(out_xls, sheet = "Sequence Image Data")
+  expect_equal(nrow(images_out), nrow(imgs))
+  expect_all_equal(images_out$`Camera Label`, dep$camera_label)
+})
+
+test_that("fill_spi_template_ff() requires field form or field data app tables", {
+  ss <- read_sample_station_csv(cam_station_path)
+  dep <- read_deployments_csv(deployment_table_path, cam_station = ss)
+  class(dep) <- setdiff(class(dep), "deployment-table")
+
+  expect_snapshot(
+    fill_spi_template_ff(
+      ss,
+      dep,
+      file = withr::local_tempfile(fileext = ".xlsm")
+    ),
+    error = TRUE
   )
 })
 

@@ -8,7 +8,8 @@ merge_deployments_images(
   deployments,
   image_data,
   drop_unjoined = FALSE,
-  as_sf = TRUE
+  as_sf = TRUE,
+  deployment_dates = c("images", "field")
 )
 }
 \arguments{
@@ -18,13 +19,28 @@ merge_deployments_images(
 
 \item{drop_unjoined}{if there are unmatched \code{deployment_labels} between
 deployments and image data, should they be dropped from the output
-(this is equivalent to a \code{\link[dplyr:mutate-joins]{dplyr::inner_join()}})? Default is \code{FALSE}.}
+(this is equivalent to a \code{\link[dplyr:inner_join]{dplyr::inner_join()}})? Default is \code{FALSE}.}
 
 \item{as_sf}{should the data be returned as an \code{sf} object of the station locations? Default \code{TRUE}}
+
+\item{deployment_dates}{Source of \code{deployment_start} and \code{deployment_end}:
+\code{"images"} (the default) calculates them from unobscured time lapse photos
+with \code{\link[=make_deployment_dates]{make_deployment_dates()}}; \code{"field"} keeps the dates from
+\code{deployments}.}
 }
 \value{
 \code{data.frame} of class \code{image_data}, with \code{deployment} columns attached
 }
 \description{
 Attach deployment metadata with image data.
+}
+\details{
+By default, \code{deployment_start} and \code{deployment_end} are replaced with dates
+calculated from the image data by \code{\link[=make_deployment_dates]{make_deployment_dates()}}: the first and
+last "Time Lapse" photos where the lens was not obscured. The dates from the
+deployments field form are kept in \code{field_deployment_start} and
+\code{field_deployment_end}, and \code{deployment_duration_days} and
+\code{deployment_duration_valid} are recalculated from the image-based dates.
+The number of days with at least one unobscured time lapse photo is added
+in \code{n_days_active}.
 }

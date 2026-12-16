@@ -10,3 +10,9 @@ docs
 
 /.quarto/
 **/*.quarto_ipynb
+/.posit/assistant/
+/inst/extdata/example-data/
+AGENTS.md
+HANDOFF.md
+PLAN.md
+Questions.md

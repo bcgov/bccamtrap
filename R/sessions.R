@@ -131,15 +131,12 @@ make_deployment_validity_columns <- function(x) {
       lubridate::ddays(1),
     deployment_duration_valid = !is.na(.data$deployment_duration_days) &
       !is.na(.data$deployment_end) &
-      if ("sampling_end" %in% names(x)) {
-        !is.na(.data$sampling_end)
-      } else {
-        {
-          TRUE
-        } &
-          .data$deployment_duration_days > 0
-      }
+      .data$deployment_duration_days > 0
   )
+  if ("sampling_end" %in% names(x)) {
+    x$deployment_duration_valid <- x$deployment_duration_valid &
+      !is.na(x$sampling_end)
+  }
   dplyr::relocate(
     x,
     dplyr::starts_with("deployment_duration"),
@@ -213,6 +210,173 @@ make_sample_sessions <- function(
   )
 
   as.sample_sessions(out)
+}
+
+#' Calculate deployment dates from timelapse images
+#'
+#' Determine the start and end of each deployment from the "Time Lapse" photos
+#' in image data, ignoring motion-detection photos. Time lapse photos where the
+#' lens was obscured (`lens_obscured` is `TRUE`) are not counted as active
+#' sampling, so a deployment starts at its first unobscured time lapse photo
+#' and ends at its last one. Obscured photos in the middle of a deployment do
+#' not shorten it, but they are counted in `n_tl_photos_lens_obscured`, and
+#' days with no unobscured time lapse photos are not counted in
+#' `n_days_active`.
+#'
+#' @inheritParams qa_image_data
+#'
+#' @return a data.frame with one row per deployment and columns
+#'   `deployment_start`, `deployment_end`, `deployment_duration_days`,
+#'   `n_days_active` (the number of days with at least one unobscured time
+#'   lapse photo), `n_tl_photos` and `n_tl_photos_lens_obscured`. Deployments
+#'   with no unobscured time lapse photos have missing dates.
+#' @export
+make_deployment_dates <- function(image_data) {
+  check_image_data(image_data)
+  image_data <- check_lens_obscured(image_data)
+  check_unique_deployment_labels(image_data)
+
+  group_cols <- intersect(
+    c("study_area_name", "sample_station_label", "deployment_label"),
+    names(image_data)
+  )
+
+  tl <- dplyr::filter(image_data, .data$trigger_mode == "Time Lapse")
+
+  counts <- dplyr::summarise(
+    dplyr::group_by(tl, dplyr::across(dplyr::all_of(group_cols))),
+    n_tl_photos = dplyr::n(),
+    n_tl_photos_lens_obscured = sum(.data$lens_obscured),
+    .groups = "drop"
+  )
+
+  dates <- dplyr::summarise(
+    dplyr::group_by(
+      dplyr::filter(tl, !.data$lens_obscured),
+      dplyr::across(dplyr::all_of(group_cols))
+    ),
+    deployment_start = min(.data$date_time, na.rm = TRUE),
+    deployment_end = max(.data$date_time, na.rm = TRUE),
+    n_days_active = dplyr::n_distinct(as.Date(.data$date_time), na.rm = TRUE),
+    .groups = "drop"
+  )
+
+  out <- dplyr::distinct(
+    dplyr::select(image_data, dplyr::all_of(group_cols))
+  )
+  out <- dplyr::left_join(out, dates, by = group_cols)
+  out <- dplyr::left_join(out, counts, by = group_cols)
+
+  out <- dplyr::mutate(
+    out,
+    deployment_duration_days = as.numeric(difftime(
+      as.Date(.data$deployment_end),
+      as.Date(.data$deployment_start),
+      units = "days"
+    )),
+    dplyr::across(
+      c("n_days_active", "n_tl_photos", "n_tl_photos_lens_obscured"),
+      \(x) dplyr::coalesce(x, 0L)
+    )
+  )
+
+  no_dates <- out$deployment_label[is.na(out$deployment_start)]
+  if (length(no_dates) > 0) {
+    cli::cli_warn(
+      "No unobscured time lapse photos found for deployment{?s}
+      {.val {no_dates}}; their dates will be missing."
+    )
+  }
+
+  out <- dplyr::relocate(
+    out,
+    "deployment_duration_days",
+    "n_days_active",
+    .after = "deployment_end"
+  )
+  dplyr::arrange(out, .data$deployment_label)
+}
+
+check_unique_deployment_labels <- function(
+  x,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  context_cols <- intersect(
+    c(
+      "wlrs_project_name",
+      "project_name",
+      "study_area_name",
+      "sample_station_label"
+    ),
+    names(x)
+  )
+  if (!"deployment_label" %in% names(x) || length(context_cols) == 0) {
+    return(invisible(x))
+  }
+  if (inherits(x, "sf")) {
+    x <- sf::st_drop_geometry(x)
+  }
+
+  n_contexts <- dplyr::summarise(
+    dplyr::group_by(x, .data$deployment_label),
+    dplyr::across(
+      dplyr::all_of(context_cols),
+      \(col) dplyr::n_distinct(col, na.rm = TRUE)
+    ),
+    .groups = "drop"
+  )
+  ambiguous <- n_contexts$deployment_label[
+    apply(n_contexts[context_cols] > 1, 1, any)
+  ]
+
+  if (length(ambiguous) > 0) {
+    cli::cli_abort(
+      c(
+        "{cli::qty(ambiguous)}Deployment label{?s} {.val {ambiguous}}
+        {?is/are} used for more than one station, study area or project.",
+        "i" = "Each deployment label in {.arg {arg}} must belong to a single
+        station."
+      ),
+      call = call
+    )
+  }
+  invisible(x)
+}
+
+check_lens_obscured <- function(image_data, call = rlang::caller_env()) {
+  if (!"lens_obscured" %in% names(image_data)) {
+    cli::cli_abort(
+      "{.var lens_obscured} column not found in image data.",
+      call = call
+    )
+  }
+
+  if (!is.logical(image_data$lens_obscured)) {
+    cli::cli_abort(
+      "{.var lens_obscured} must be logical (TRUE/FALSE), not
+      {.obj_type_friendly {image_data$lens_obscured}}.",
+      call = call
+    )
+  }
+
+  tl_na <- image_data$trigger_mode %in%
+    "Time Lapse" &
+    is.na(image_data$lens_obscured)
+  if (any(tl_na)) {
+    n_na <- sum(tl_na)
+    cli::cli_warn(
+      c(
+        "{.val {n_na}} time lapse photo{?s} {?has/have} a missing
+        {.var lens_obscured} value.",
+        "i" = "Treating {cli::qty(n_na)}{?it/them} as not obscured."
+      ),
+      call = call
+    )
+    image_data$lens_obscured[tl_na] <- FALSE
+  }
+
+  image_data
 }
 
 filter_start_end <- function(x, sample_start_date, sample_end_date) {

@@ -10,18 +10,27 @@ collapse_migration_episodes(df, migration_map)
 \item{df}{a data frame of migration image data, read in with \code{read_image_data()}.}
 
 \item{migration_map}{A small data.frame defining the upstream
-direction(s) of travel for each sample station. Valid upstream values are:
-\code{"L to R"}, \code{"R to L"}, \code{"T to B"}, \code{"B to T"}.
-Columns must include:
+direction(s) of travel for each sample station. Valid upstream values
+are: \code{"L to R"}, \code{"R to L"}, \code{"T to B"}, \code{"B to T"}. Columns must
+include:
 \itemize{
 \item \code{sample_station_label}
 \item \code{upstream}
-}}
+}
+
+A station can have more than one upstream direction: give it one row per
+direction (e.g., \code{"R to L"} and \code{"T to B"}). An episode is \code{"upstream"}
+if it enters from the start of any of these directions, \code{"downstream"} if
+it enters from the opposite side, and \code{NA} otherwise. Station labels and
+directions are matched case-insensitively.}
 }
 \value{
 a data frame with motion detection events collapsed into 1 row per
 episode, and summary information about each episode (e.g. duration, number
-of triggers, total count, direction of travel, ...).
+of triggers, total count, direction of travel, ...). Deployment dates are
+included: if \code{df} was created with \code{\link[=merge_deployments_images]{merge_deployments_images()}}, they are
+carried through from there; otherwise they are calculated from the time
+lapse photos in \code{df} with \code{\link[=make_deployment_dates]{make_deployment_dates()}}.
 }
 \description{
 Collapse motion detection events into episodes

@@ -84,11 +84,16 @@ fill_spi_template <- function(
 #' `image_data` argument as `NULL`, and write to the file another time with
 #' [write_to_spi_sheet()].
 #'
-#' @param sample_station_info object of class `c("sample_station_info",
-#'   "field-form")`
-#' @param deployments object of class `c("deployments", "field-form")`
+#' Both the older field form CSVs and the tables exported from the new field
+#' data app are supported. The new tables have no study area column, so their
+#' `project_name` is used as the study area name.
+#'
+#' @param sample_station_info sample station information read with
+#'   [read_sample_station_csv()]
+#' @param deployments deployments read with [read_deployments_csv()]
 #' @param wlrs_project_name the name of the project to write, if there is more
-#'   than one project in `sample_station_info` and/or `deployments`.
+#'   than one project in `sample_station_info` and/or `deployments`. For tables
+#'   from the new field data app, this is matched against `project_name`.
 #' @inheritParams qa_image_data
 #' @inheritParams write_to_spi_sheet
 #'
@@ -103,9 +108,9 @@ fill_spi_template_ff <- function(
   template = default_spi_template()
 ) {
   check_sample_station_info(sample_station_info)
-  stopifnot(inherits(sample_station_info, "field-form"))
+  check_field_app_table(sample_station_info)
   check_deployments(deployments)
-  stopifnot(inherits(deployments, "field-form"))
+  check_field_app_table(deployments)
   if (!is.null(image_data)) {
     check_image_data(image_data)
   }
@@ -116,18 +121,31 @@ fill_spi_template_ff <- function(
   }
 
   if (!is.null(wlrs_project_name)) {
-    check_project_name(sample_station_info, wlrs_project_name)
+    ssi_project_col <- project_name_col(sample_station_info)
+    check_project_name(
+      sample_station_info,
+      wlrs_project_name,
+      project_name_col = ssi_project_col
+    )
     sample_station_info <- dplyr::filter(
       sample_station_info,
-      .data$wlrs_project_name %in% {{ wlrs_project_name }}
+      .data[[ssi_project_col]] %in% {{ wlrs_project_name }}
     )
 
-    check_project_name(deployments, wlrs_project_name)
+    dep_project_col <- project_name_col(deployments)
+    check_project_name(
+      deployments,
+      wlrs_project_name,
+      project_name_col = dep_project_col
+    )
     deployments <- dplyr::filter(
       deployments,
-      .data$wlrs_project_name %in% {{ wlrs_project_name }}
+      .data[[dep_project_col]] %in% {{ wlrs_project_name }}
     )
   }
+
+  sample_station_info <- add_study_area_name(sample_station_info)
+  deployments <- add_study_area_name(deployments)
 
   if (!is.null(image_data) && !"camera_label" %in% names(image_data)) {
     image_data <- dplyr::left_join(
@@ -274,10 +292,19 @@ write_to_spi_sheet_ff <- function(
   ...,
   template = default_spi_template()
 ) {
+  station_data <- sf::st_drop_geometry(sample_station_info)
+  join_cols <- intersect(
+    c("wlrs_project_name", "project_name", "sample_station_label"),
+    intersect(names(deployments), names(station_data))
+  )
   deployments <- dplyr::left_join(
     deployments,
-    sf::st_drop_geometry(sample_station_info),
-    by = c("wlrs_project_name", "sample_station_label")
+    dplyr::select(
+      station_data,
+      dplyr::all_of(join_cols),
+      dplyr::all_of(setdiff(names(station_data), names(deployments)))
+    ),
+    by = join_cols
   )
   write_to_spi_sheet_impl_(
     sample_station_info,
@@ -299,6 +326,41 @@ write_to_spi_sheet_ff <- function(
     dep_end_col = "deployment_end",
     template = file
   )
+}
+
+field_app_classes <- c("field-form", "cam-station-table", "deployment-table")
+
+is_field_app_table <- function(x) {
+  inherits(x, field_app_classes)
+}
+
+check_field_app_table <- function(
+  x,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!is_field_app_table(x)) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be read from a field form or field data app CSV.",
+        "i" = "Use {.fn read_sample_station_csv} and {.fn read_deployments_csv}.",
+        "i" = "For data from an SPI workbook, use {.fn fill_spi_template}."
+      ),
+      call = call
+    )
+  }
+  invisible(x)
+}
+
+project_name_col <- function(x) {
+  if ("wlrs_project_name" %in% names(x)) "wlrs_project_name" else "project_name"
+}
+
+add_study_area_name <- function(x) {
+  if (!"study_area_name" %in% names(x) && "project_name" %in% names(x)) {
+    x$study_area_name <- x$project_name
+  }
+  x
 }
 
 write_to_spi_sheet_impl_ <- function(

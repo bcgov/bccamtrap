@@ -14,14 +14,16 @@ fill_spi_template_ff(
 )
 }
 \arguments{
-\item{sample_station_info}{object of class \code{c("sample_station_info", "field-form")}}
+\item{sample_station_info}{sample station information read with
+\code{\link[=read_sample_station_csv]{read_sample_station_csv()}}}
 
-\item{deployments}{object of class \code{c("deployments", "field-form")}}
+\item{deployments}{deployments read with \code{\link[=read_deployments_csv]{read_deployments_csv()}}}
 
 \item{image_data}{data.frame of class \code{image_data}, as read in by \code{\link[=read_image_data]{read_image_data()}}.}
 
 \item{wlrs_project_name}{the name of the project to write, if there is more
-than one project in \code{sample_station_info} and/or \code{deployments}.}
+than one project in \code{sample_station_info} and/or \code{deployments}. For tables
+from the new field data app, this is matched against \code{project_name}.}
 
 \item{file}{path to the output file (\verb{.xls*})}
 
@@ -41,4 +43,8 @@ template.
 write to the metadata tabs and not the Sequence Image Data, you can leave the
 \code{image_data} argument as \code{NULL}, and write to the file another time with
 \code{\link[=write_to_spi_sheet]{write_to_spi_sheet()}}.
+
+Both the older field form CSVs and the tables exported from the new field
+data app are supported. The new tables have no study area column, so their
+\code{project_name} is used as the study area name.
 }

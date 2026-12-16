@@ -6,7 +6,6 @@
 ^README\.Rmd$
 ^\.github$
 ^data-raw$
-^codecov\.yml$
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
@@ -14,3 +13,9 @@
 ^[.]?air[.]toml$
 ^\.vscode$
 ^\.claude$
+^\.positai$
+^AGENTS\.md$
+^HANDOFF\.md$
+^PLAN\.md$
+^Questions\.md$
+^inst/extdata/example-data$

@@ -62,3 +62,24 @@ test_bd_img_csv_gd <- googledrive::drive_download(
   overwrite = TRUE
 )
 test_bd_img_csv <- test_bd_img_csv_gd$local_path
+
+# Elk migration and wallow example data, and field app tables
+drv4 <- googledrive::drive_get(id = "1Ce9pMMidCo6hk-Di85Ks7RsAbS3nVH2n")
+test_zip_elk <- googledrive::drive_download(
+  drv4,
+  file.path(test_dir, drv4$name),
+  overwrite = TRUE
+)
+unzip(test_zip_elk$local_path, exdir = test_dir)
+example_data_dir <- tools::file_path_sans_ext(test_zip_elk$local_path)
+
+cam_station_path <- file.path(example_data_dir, "cam-station-table.csv")
+deployment_table_path <- file.path(example_data_dir, "deployment-table.csv")
+wallow_path <- file.path(
+  example_data_dir,
+  "Example-input-CSV_wallow-cams_Elk_Template_Wallows_v1.csv"
+)
+migration_path <- file.path(
+  example_data_dir,
+  "Example-input-CSV_migration-cams_Migration_v1.csv"
+)
